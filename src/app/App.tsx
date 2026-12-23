@@ -39,7 +39,8 @@ export function App() {
       mo.disconnect();
     };
   }, [themeLocked]);
-  useEffect(() => {
+  // Antes del pintado: en cuanto se ve la interfaz, el atajo ya responde.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

@@ -153,6 +153,7 @@ test('mancuernas: ejercicio, carga por mancuerna y error', async ({ page, isMobi
 test('la consola ejecuta comandos', async ({ page, isMobile }) => {
   test.skip(isMobile, 'La consola se prueba con teclado físico en escritorio');
   await open(page, '#/');
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await expect(input).toBeFocused();
@@ -207,6 +208,7 @@ test('cámara: giro, inclinación y ajuste a la vista se guardan en el enlace', 
   await page.keyboard.press('Home');
   await expect(page).not.toHaveURL(/giro=|incl=/);
   // Consola: la elevación no pasa de 89° (vista cenital).
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await input.fill('inclinar 90');
@@ -292,6 +294,7 @@ test('plano del gimnasio: barra de vista (zoom, planta, vista de arranque), tecl
   // Consola en el gimnasio: vistas del plano y zoom.
   await page.goto('/#/');
   await expect(plan.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await input.fill('vista iso3');
@@ -327,6 +330,7 @@ test('gimnasio: recorrido guiado, mini-mapa con zoom, ambiente y reflejo vivo en
   await bar.getByRole('button', { name: 'Vista de arranque' }).click();
   await expect(page.getByRole('img', { name: /Mini-mapa del gimnasio/ })).toHaveCount(0);
   // Ambiente desde la consola (se guarda como preferencia).
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await input.fill('ambiente noche');
