@@ -1,6 +1,6 @@
 # Auditoría y propuesta de hoja de ruta (diciembre de 2026)
 
-> Estado: hoja de ruta **aprobada**. R1 y R2, hechas; R2 está pendiente de probarse en un móvil real. Las secciones 2 a 4 describen la app antes de R1.
+> Estado: hoja de ruta **aprobada**. R1, R2 y R3, hechas; el cuaderno está pendiente de probarse en un móvil real. Las secciones 2 a 4 describen la app antes de R1.
 
 ## 1. Conclusión
 
@@ -123,7 +123,7 @@ Sustituye a la numeración anterior de `PLAN.md`, `CONSEJO_GIMNASIO_3D.md` y `JU
 |---|---|---|---|
 | ✅ **R1 · Arreglos rápidos** | Movimiento A1–A4, encuadre E1, nitidez E2 | Un test limita los saltos de aceleración en las 40 modalidades; la sala entra completa en los cuatro giros | Pequeño |
 | ✅ **R2 · Cuaderno** | Apuntar series, última vez, descanso, ejercicios propios, corregir y borrar, exportar e importar, uso sin conexión | Se registra un entrenamiento completo en el móvil y en modo avión; repetir una serie cuesta dos toques | Grande |
-| **R3 · Progreso** | Historial, evolución por máquina, series semanales por grupo muscular sobre el mapa corporal, récords | Cada gráfica cuadra con las series apuntadas | Medio |
+| ✅ **R3 · Progreso** | Historial, evolución por máquina, series semanales por grupo muscular sobre el mapa corporal, récords | Cada gráfica cuadra con las series apuntadas | Medio |
 | **R4 · Retos y recompensas** | Experiencia, nivel, monedas, retos semanales y mensuales | Se cumplen las reglas de 5.3, con tests | Medio |
 | **R5 · Mi gimnasio** | Rendimiento E3, escenario E4–E7 y tienda de acabados | Se cumple el objetivo de E3; los acabados se ven bien en los tres temas | Grande |
 | **R6 · Pulido** | Avatar vivo A5–A7, «Caza el error», decoración y modelos de máquina, copia en la nube si hace falta | Según lo que se use de verdad | Abierto |

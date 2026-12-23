@@ -5,7 +5,7 @@ export const LOGBOOK_KEY = 'mygym:cuaderno';
 const REST_KEY = 'mygym:descanso';
 export const REST_DEFAULT_SEC = 90;
 
-export type LogTab = 'apuntar' | 'historial';
+export type LogTab = 'apuntar' | 'historial' | 'progreso';
 
 export interface LogbookState {
   book: Logbook;

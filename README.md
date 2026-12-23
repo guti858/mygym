@@ -22,6 +22,7 @@ Gimnasio isométrico en el navegador donde cada máquina es una **estación** co
 | Gimnasio v3: **planta** de 17,5 × 12,5 m con pasillos de 1,45 m, cardio, recepción y estiramientos, **recorrido docente** numerado (1 cardio → 6 zona libre) y guiado, **mini-mapa**, **ambiente** día/tarde/noche, sala de estación con el color de su zona y **reflejo vivo** opcional en los espejos | ✅ fases F4–F5 del acta |
 | R1 · Movimiento sin tirones, sala completa en el encuadre y estación nítida | ✅ hoja de ruta actual en [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md) |
 | R2 · **Cuaderno**: apuntar series, última vez, descanso, ejercicios propios, copia de seguridad y uso **sin conexión** | ✅ pendiente de probar en un móvil real |
+| R3 · **Progreso**: series semanales por grupo muscular sobre el mapa corporal, evolución por ejercicio y récords | ✅ |
 
 Hoja de ruta: [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md). Plan original: [`docs/PLAN.md`](docs/PLAN.md).
 
@@ -51,6 +52,8 @@ npm run env:layout   # planta del gimnasio para el script de Blender que genera 
 ### Cuaderno e instalación en el móvil
 
 *Apuntar serie* abre el formulario con la máquina que estás viendo y los valores de la última vez; apuntar inicia el descanso. En la barra el peso incluye la barra; en la prensa y las palancas se apuntan solo los discos; en las mancuernas, el peso de cada una. *Cuaderno* muestra el historial: toca una serie para corregirla o borrarla.
+
+*Progreso* resume cada semana (de lunes a domingo): una serie cuenta en cada grupo muscular cuyo motor principal trabaja, y aparte como apoyo si solo ayuda. Debajo, la mejor serie y las repeticiones de cada sesión del ejercicio elegido. El récord es la serie con más peso y, a igual peso, con más repeticiones.
 
 Los datos se guardan solo en el dispositivo (`localStorage`, clave `mygym:cuaderno`). *Exportar* descarga una copia en JSON e *Importar* añade lo que falte sin borrar nada.
 

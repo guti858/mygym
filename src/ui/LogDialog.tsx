@@ -4,9 +4,11 @@ import { bodyMass, exerciseInfo, firstKg, preferredVariant } from '../logbook/ex
 import { MAX_KG, MAX_REPS, agoText, barKg, byDay, cleanKg, cleanReps, dayKey, formatKg, lastSession, loadText, parseNumber, setText, setsToday, stepFor, suggestSet, type SetEntry } from '../logbook/model';
 import { exportText, useLogbook, type LogTab } from '../logbook/store';
 import { clock, useRestLeft } from '../logbook/useRest';
+import { beats, bestSet, setsOf } from '../logbook/progress';
 import { applyUpdate, useUpdate } from '../pwa';
 import { CATALOG } from '../stations/catalog';
 import { getModule } from '../stations/modules';
+import { ProgressPanel } from './ProgressPanel';
 
 const MUSCLE_OPTIONS = [...MUSCLE_IDS].sort((a, b) => MUSCLES[a].name.localeCompare(MUSCLES[b].name, 'es'));
 const NEW = 'nuevo';
@@ -56,6 +58,8 @@ function SetForm({ editing }: { editing: SetEntry | undefined }) {
   const [reps, setReps] = useState(() => String(start?.reps ?? 10));
   // Tras apuntar, el botón descansa un momento: un doble toque no duplica la serie.
   const [saved, setSaved] = useState(false);
+  /** Serie superada, si la última apuntada es un récord. */
+  const [record, setRecord] = useState<{ now: string; before: string } | null>(null);
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 1000);
@@ -73,6 +77,8 @@ function SetForm({ editing }: { editing: SetEntry | undefined }) {
     if (!kgOk || !repsOk || saved) return;
     const values = { kg: cleanKg(kgN, unit), reps: cleanReps(repsN) };
     if (editing) return log.editSet(editing.id, values);
+    const before = bestSet(setsOf(book, exerciseId, variantId));
+    setRecord(before && beats(values, before) ? { now: setText({ ...values, unit }), before: setText(before) } : null);
     log.addSet({ exerciseId, ...(variantId ? { variantId } : {}), ...values, unit, ...(unit === 'corporal' ? { bodyKg: bodyMass() } : {}) });
     setSaved(true);
   };
@@ -123,6 +129,11 @@ function SetForm({ editing }: { editing: SetEntry | undefined }) {
         <button type="submit" className="log-save" disabled={!kgOk || !repsOk} aria-disabled={saved}>
           {saved ? '✔ Apuntada' : 'Apuntar serie'}
         </button>
+      )}
+      {record && !editing && (
+        <p className="log-record" role="status">
+          <strong>Nuevo récord: {record.now}</strong> · antes, {record.before}
+        </p>
       )}
     </form>
   );
@@ -393,6 +404,7 @@ function HistoryPanel() {
 const TABS: Array<[LogTab, string]> = [
   ['apuntar', 'Apuntar'],
   ['historial', 'Historial'],
+  ['progreso', 'Progreso'],
 ];
 
 /** Cuaderno de entrenamiento: apuntar series y ver el historial. En móvil sube desde abajo. */
@@ -431,7 +443,7 @@ export function LogDialog() {
               El navegador no deja guardar en este dispositivo. Exporta el cuaderno desde Historial antes de cerrar.
             </p>
           )}
-          {open === 'apuntar' ? <LogPanel /> : <HistoryPanel />}
+          {open === 'apuntar' ? <LogPanel /> : open === 'historial' ? <HistoryPanel /> : <ProgressPanel />}
           {removed && (
             <p className="log-undo" role="status">
               Serie borrada ({setText(removed)}).{' '}

@@ -79,6 +79,33 @@ test('ejercicio propio, y copia que se exporta y se importa en otro dispositivo'
   await other.context().close();
 });
 
+test('progreso: la semana, el récord y la evolución cuadran con lo apuntado', async ({ page }) => {
+  await page.addInitScript(`(() => {
+    const now = Date.now();
+    const set = (id, days, kg, reps, exerciseId = 'press_banca', variantId = 'medio') => ({ id, at: now - days * 864e5, exerciseId, variantId, kg, unit: 'total', reps });
+    if (!localStorage.getItem('mygym:cuaderno')) localStorage.setItem('mygym:cuaderno', JSON.stringify({ version: 1, exercises: [], sets: [set('a', 21, 70, 8), set('b', 14, 75, 8), set('c', 14, 75, 6), set('d', 0, 60, 10)] }));
+  })()`);
+  await page.goto('/#/e/press_banca');
+  await page.getByRole('button', { name: 'Apuntar serie' }).first().click();
+  const d = dialog(page);
+  await d.getByRole('textbox', { name: /Peso/ }).fill('80');
+  await d.getByRole('textbox', { name: /Repeticiones/ }).fill('5');
+  await d.getByRole('button', { name: 'Apuntar serie' }).click();
+  await expect(d.getByText('Nuevo récord: 80 × 5')).toBeVisible();
+  await d.getByRole('button', { name: 'Progreso' }).click();
+  await expect(d.getByText('2 series en 1 día')).toBeVisible();
+  await expect(d.getByRole('listitem').filter({ hasText: 'Pecho' })).toContainText('2 series');
+  await expect(d.getByRole('listitem').filter({ hasText: 'Brazo' })).toContainText('2 de apoyo');
+  // La gráfica se recorre con las flechas: penúltima sesión, hace 14 días.
+  await d.getByRole('group', { name: /Mejor serie: 3 sesiones/ }).press('ArrowLeft');
+  await expect(d.locator('.chart__read')).toContainText('75 × 8');
+  await d.getByRole('button', { name: 'Repeticiones totales' }).click();
+  await d.getByRole('group', { name: /Repeticiones totales: 3 sesiones/ }).press('ArrowLeft');
+  await expect(d.locator('.chart__read')).toContainText('14 repeticiones');
+  await d.getByRole('button', { name: 'Semana anterior' }).click();
+  await expect(d.getByText('Semana pasada')).toBeVisible();
+});
+
 test.describe('sin conexión', () => {
   test.use({ serviceWorkers: 'allow' });
   test('la app abre, muestra la técnica y apunta en modo avión', async ({ page, context }) => {
