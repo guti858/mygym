@@ -14,7 +14,7 @@ export function AbdAddMachine3D({ m, palette }: { m: AbdAddMachine; palette: Sce
   const stackTop = STACK.y + m.stackPlates * 0.032;
   return (
     <group>
-      <FootPlate position={[0, 0, -0.05]} size={[1.0, 1.35]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, -0.05]} size={[1.0, 1.35]} palette={palette} />
       {/* Bastidor, asiento y respaldo */}
       <Beam from={[0, 0.03, -0.62]} to={[0, 0.03, 0.55]} w={0.08} color={f} />
       <Beam from={[0, 0.03, 0.02]} to={[0, seat - 0.12, 0.02]} w={0.08} color={f} />

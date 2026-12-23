@@ -15,8 +15,11 @@ import { BakedRoom } from '../scene/env/BakedRoom';
 import { useEnvironment } from '../scene/env/useEnvironment';
 import { Repaint, tuneRenderer } from '../scene/Repaint';
 import { HUB_AREAS, HUB_FLOOR, HUB_HEIGHT, HUB_ROUTE, HUB_ZONES } from '../scene/layout';
+import { ContactShadows, bodyBlobs, type Blob } from '../scene/ContactShadows';
+import { MACHINE_GROUP, MachineBatch } from '../scene/MachineBatch';
+import type { SolvedBody } from '../engine/body';
 import { Mat } from '../scene/kit';
-import { AMBIENT_LIGHT, PALETTES, withAmbient, type ThemeId } from '../scene/palette';
+import { AMBIENT_LIGHT, PALETTES, withAmbient, withZone, type ScenePalette } from '../scene/palette';
 import { Placeholder } from '../scene/Placeholder';
 import { MUSCLES } from '../content/muscles';
 import { CATALOG, ZONE_LABEL, type CatalogEntry, type Zone } from '../stations/catalog';
@@ -48,29 +51,28 @@ function rectGap(a: Rect, b: Rect): number {
   return dx < 0 && dy < 0 ? Math.max(dx, dy) : Math.hypot(Math.max(0, dx), Math.max(0, dy));
 }
 
+interface ActiveStationProps {
+  entry: CatalogEntry;
+  body: SolvedBody;
+  machine: unknown;
+  palette: ScenePalette;
+  sex: Anthropometry['sex'];
+  H: number;
+}
+
 /**
  * Máquina con su avatar en el plano. Memoizada y animada a 15 fps (la mitad que el resto): en los
  * fotogramas intermedios ni React ni la GPU repiten el trabajo de las 12 máquinas.
  */
-const ActiveStation = memo(function ActiveStation({ entry, t, theme, anthro }: { entry: CatalogEntry; t: number; theme: ThemeId; anthro: Anthropometry }) {
+const ActiveStation = memo(function ActiveStation({ entry, body, machine, palette, sex, H }: ActiveStationProps) {
   const mod = getModule(entry.id)!;
-  const palette = PALETTES[theme];
-  const seg = useMemo(() => computeSegments(anthro), [anthro]);
   const variant = mod.content.variants[0]!;
-  const p = hubProgress(CATALOG.indexOf(entry), t);
-  const r = evaluateFrame(mod.logic, mod.content, {
-    anthro,
-    seg,
-    variantId: variant.id,
-    errorId: null,
-    loadKg: mod.logic.defaultLoadKg,
-    p,
-    phase: 'concentrica',
-  });
   return (
     <group>
-      <mod.Machine m={r.machine} palette={palette} H={seg.H} />
-      <Avatar sex={anthro.sex} body={r.body} palette={palette} statuses={jointStatuses([])} muscles={variant.muscles} activation={0.8} showMuscles pulse={0} castShadow={false} />
+      <group name={MACHINE_GROUP}>
+        <mod.Machine m={machine} palette={withZone(palette, entry.zone)} H={H} />
+      </group>
+      <Avatar sex={sex} body={body} palette={palette} statuses={jointStatuses([])} muscles={variant.muscles} activation={0.8} showMuscles pulse={0} castShadow={false} light />
     </group>
   );
 });
@@ -84,8 +86,39 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const palette = PALETTES[props.theme];
+  const seg = useMemo(() => computeSegments(props.anthro), [props.anthro]);
   // Las máquinas del plano se animan a 15 fps (ver ActiveStation).
   const tStations = (Math.floor(frame / 2) * 2) / fps;
+  const poses = useMemo(
+    () =>
+      CATALOG.map((entry, i) => {
+        const mod = getModule(entry.id);
+        if (!mod) return null;
+        return evaluateFrame(mod.logic, mod.content, {
+          anthro: props.anthro,
+          seg,
+          variantId: mod.content.variants[0]!.id,
+          errorId: null,
+          loadKg: mod.logic.defaultLoadKg,
+          p: hubProgress(i, tStations),
+          phase: 'concentrica',
+        });
+      }),
+    [props.anthro, seg, tStations],
+  );
+  // Manchas de contacto bajo los avatares (sin 12 sombras completas), en coordenadas de la sala.
+  const blobs = useMemo(
+    () =>
+      CATALOG.flatMap((entry, i): Blob[] => {
+        const pose = poses[i];
+        if (!pose) return [];
+        const [cx, cz] = hubFootprint(entry).center;
+        const { x, z, yaw } = entry.hub;
+        const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+        return bodyBlobs(pose.body).map((b) => ({ ...b, x: x + (b.x - cx) * c + (b.z - cz) * s, z: z - (b.x - cx) * s + (b.z - cz) * c, yaw: b.yaw + yaw }));
+      }),
+    [poses],
+  );
   const view: HubView = props.view ?? { ...HUB_HOME, azimuth: -45 + 90 * props.rotation, zoom: props.zoom };
   const { azimuth } = view;
   const cam = hubCamera(view, { width, height }, hubMargins(props.embedded));
@@ -194,7 +227,9 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
             procedural
           );
         })()}
-        {CATALOG.map((entry) => {
+        <ContactShadows blobs={blobs} opacity={props.theme === 'claro' ? 0.34 : 0.55} />
+        <MachineBatch version={`${tStations}|${props.theme}|${seg.H}|${props.anthro.sex}|${anatomy ? 1 : 0}`}>
+        {CATALOG.map((entry, i) => {
           const mod = getModule(entry.id);
           const hl = props.highlight[entry.id];
           const hovered = props.hovered === entry.id;
@@ -229,11 +264,12 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
                 <meshBasicMaterial visible={false} />
               </mesh>
               <group position={[-fp.center[0], 0, -fp.center[1]]}>
-                {mod ? <ActiveStation entry={entry} t={tStations} theme={props.theme} anthro={props.anthro} /> : <Placeholder kind={entry.placeholder} palette={palette} />}
+                {mod ? <ActiveStation entry={entry} body={poses[i]!.body} machine={poses[i]!.machine} palette={palette} sex={props.anthro.sex} H={seg.H} /> : <Placeholder kind={entry.placeholder} palette={palette} />}
               </group>
             </group>
           );
         })}
+        </MachineBatch>
         <Repaint ready={[env, anatomy]} />
       </ThreeCanvas>
 

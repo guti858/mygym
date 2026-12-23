@@ -17,7 +17,7 @@ export function PeckMachine3D({ m, palette }: { m: PeckMachine; palette: ScenePa
   const axisZ = (m.axes.L.z + m.axes.R.z) / 2;
   return (
     <group>
-      <FootPlate position={[0, 0, front ? 0.25 : -0.2]} size={[1.0, 1.5]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, front ? 0.25 : -0.2]} size={[1.0, 1.5]} palette={palette} />
       {[-0.14, 0.14].map((x) => (
         <Beam key={x} from={[x, 0, towerZ]} to={[x, TOP + 0.06, towerZ]} w={0.07} color={f} />
       ))}

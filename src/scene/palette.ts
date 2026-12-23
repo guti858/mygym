@@ -1,4 +1,5 @@
 import type { MuscleRole } from '../content/muscles';
+import { PLATES } from '../engine/load';
 import type { Status } from '../engine/types';
 
 export type ThemeId = 'oscuro' | 'claro' | 'terminal';
@@ -9,6 +10,10 @@ export interface ScenePalette {
   floorLine: string;
   frame: string;
   frameDark: string;
+  /** Placa base de caucho de las máquinas: más oscura y mate que la estructura. */
+  base: string;
+  /** Filo de la placa base: color de la zona (withZone). */
+  trim: string;
   pad: string;
   metal: string;
   accent: string;
@@ -18,6 +23,10 @@ export interface ScenePalette {
   label: string;
   labelBg: string;
   zone: Record<'empuje' | 'traccion' | 'brazos' | 'pierna' | 'libre', string>;
+  /** Color vivo de cada zona (filo de las máquinas). */
+  zoneAccent: Record<'empuje' | 'traccion' | 'brazos' | 'pierna' | 'libre', string>;
+  /** Discos por kg. */
+  plates: Readonly<Record<number, string>>;
   status: Record<Status, string>;
   muscle: Record<MuscleRole, string>;
   /** Sala: paredes, suelo de caucho, espejos e iluminación. */
@@ -56,6 +65,8 @@ export interface ScenePalette {
   };
 }
 
+const PLATE_COLORS: Readonly<Record<number, string>> = Object.fromEntries(PLATES.map((s) => [s.kg, s.color]));
+const ZONE_ACCENT = { empuje: '#e2703a', traccion: '#3f8fe0', brazos: '#8f6be0', pierna: '#35a866', libre: '#d3a72c' } as const;
 const STATUS = { ok: '#2fbf71', aviso: '#f2b705', riesgo: '#ff3b5c' } as const;
 const MUSCLE = { principal: '#e2453c', sinergista: '#f0883e', estabilizador: '#3d8bfd' } as const;
 
@@ -64,8 +75,10 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
     bg: '#0e1116',
     floor: '#1a1f27',
     floorLine: '#262d38',
-    frame: '#5d6879',
+    frame: '#8a96a8',
     frameDark: '#3e4654',
+    base: '#17191d',
+    trim: '#3e4654',
     pad: '#22262e',
     metal: '#a7b0bd',
     accent: '#ff7a3d',
@@ -75,6 +88,8 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
     label: '#e8eaed',
     labelBg: 'rgba(14,17,22,0.9)',
     zone: { empuje: '#3a2a26', traccion: '#232f3d', brazos: '#2e2a3d', pierna: '#233628', libre: '#36321f' },
+    zoneAccent: ZONE_ACCENT,
+    plates: PLATE_COLORS,
     status: STATUS,
     muscle: MUSCLE,
     room: {
@@ -112,8 +127,10 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
     bg: '#eef0f3',
     floor: '#dfe3e8',
     floorLine: '#cdd3db',
-    frame: '#59626f',
+    frame: '#7f8b9b',
     frameDark: '#3c434e',
+    base: '#363b43',
+    trim: '#3c434e',
     pad: '#2b3038',
     metal: '#8b95a3',
     accent: '#e8611d',
@@ -123,6 +140,8 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
     label: '#14181d',
     labelBg: 'rgba(255,255,255,0.92)',
     zone: { empuje: '#f0ddd6', traccion: '#d7e3f0', brazos: '#e2dcf0', pierna: '#d8ebdc', libre: '#efe8cf' },
+    zoneAccent: ZONE_ACCENT,
+    plates: PLATE_COLORS,
     status: { ok: '#13965a', aviso: '#c98a00', riesgo: '#e0193f' },
     muscle: MUSCLE,
     room: {
@@ -160,8 +179,10 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
     bg: '#050a06',
     floor: '#08140b',
     floorLine: '#0f2a16',
-    frame: '#1f6b35',
+    frame: '#2b8c48',
     frameDark: '#14482a',
+    base: '#06170b',
+    trim: '#14482a',
     pad: '#0b2213',
     metal: '#3fbf68',
     accent: '#b6ff6b',
@@ -171,6 +192,8 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
     label: '#b9ffc9',
     labelBg: 'rgba(3,12,5,0.9)',
     zone: { empuje: '#0e2414', traccion: '#0b2218', brazos: '#0f2416', pierna: '#0c2a17', libre: '#132814' },
+    zoneAccent: { empuje: '#b6ff6b', traccion: '#5dff8a', brazos: '#4fe0b0', pierna: '#3fbf68', libre: '#d6f05d' },
+    plates: PLATE_COLORS,
     status: { ok: '#5dff8a', aviso: '#f6ff5d', riesgo: '#ff5d7a' },
     muscle: { principal: '#ff6a5d', sinergista: '#ffc25d', estabilizador: '#5dd8ff' },
     room: {
@@ -252,4 +275,9 @@ export function withAmbient(p: ScenePalette, a: Ambient): ScenePalette {
 /** Suelo de la sala de una estación con el color de su zona del gimnasio (decisión Z5 del acta). */
 export function withFloorTint(p: ScenePalette, color: string, t = 0.55): ScenePalette {
   return derive(p, `suelo:${color}:${t}`, () => ({ ...p, room: { ...p.room, floorA: mixHex(p.room.floorA, color, t) } }));
+}
+
+/** Paleta de una máquina: el filo de su placa base lleva el color de su zona. */
+export function withZone(p: ScenePalette, zone: keyof ScenePalette['zoneAccent']): ScenePalette {
+  return derive(p, `zona:${zone}`, () => ({ ...p, trim: p.zoneAccent[zone] }));
 }

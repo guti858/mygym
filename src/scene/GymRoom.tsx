@@ -213,7 +213,7 @@ function PlateTree({ palette }: { palette: ScenePalette }) {
               return (
                 <mesh key={j} position={[0, Math.max(p.y, spec.diameter / 2 + 0.04), z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
                   <cylinderGeometry args={[spec.diameter / 2, spec.diameter / 2, spec.thickness, 28]} />
-                  <Mat color={spec.color} rough={0.6} metal={0.05} />
+                  <Mat color={palette.plates[kg] ?? spec.color} rough={0.6} metal={0.05} />
                 </mesh>
               );
             })}

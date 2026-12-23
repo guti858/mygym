@@ -33,8 +33,8 @@ export function RemoMachine3D({ m, palette }: { m: RemoMachine; palette: ScenePa
       {/* Palanca y eje de discos */}
       <Tube from={REMO_PIVOT} to={sl} r={0.024} color={palette.metal} />
       <Tube from={sl.clone().add(new Vector3(-0.32, 0, 0))} to={sl.clone().add(new Vector3(0.32, 0, 0))} r={0.025} color={palette.metal} />
-      <PlateLoad origin={sl.clone().add(new Vector3(0.06, 0, 0))} axis={X} plates={m.platesPerSide} />
-      <PlateLoad origin={sl.clone().add(new Vector3(-0.06, 0, 0))} axis={NX} plates={m.platesPerSide} />
+      <PlateLoad origin={sl.clone().add(new Vector3(0.06, 0, 0))} axis={X} plates={m.platesPerSide} colors={palette.plates} />
+      <PlateLoad origin={sl.clone().add(new Vector3(-0.06, 0, 0))} axis={NX} plates={m.platesPerSide} colors={palette.plates} />
       {/* Maneral: soporte sobre la palanca y travesaño con agarres anchos (prono) y asas paralelas (neutro) */}
       <Beam from={m.handle} to={h} w={0.04} color={f} />
       <Tube from={h.clone().add(new Vector3(-0.33, 0, 0))} to={h.clone().add(new Vector3(0.33, 0, 0))} r={0.016} color={palette.metal} />

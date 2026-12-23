@@ -224,6 +224,8 @@ export interface AvatarProps {
   pulse: number;
   /** Sombra del modelo anatómico (por defecto, sí). */
   castShadow?: boolean;
+  /** Versión ligera del cuerpo (plano del gimnasio). */
+  light?: boolean;
 }
 
 /** Avatar: modelo anatómico propio sobre el rig del motor; maniquí simple mientras carga. */
@@ -241,6 +243,7 @@ export function Avatar(props: AvatarProps) {
       activation={props.activation}
       showMuscles={props.showMuscles}
       castShadow={props.castShadow}
+      light={props.light}
       warm={!modelAtMount}
       fallback={<Mannequin {...props} />}
       overlay={<JointMarkers body={props.body} palette={props.palette} statuses={props.statuses} pulse={props.pulse} xray />}

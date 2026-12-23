@@ -19,7 +19,7 @@ export function DominadasMachine3D({ m, palette }: { m: DominadasMachine; palett
   const stackTop = STACK.y + 14 * 0.032;
   return (
     <group>
-      <FootPlate position={[0, 0, TOWER_Z - 0.2]} size={[1.4, 1.0]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, TOWER_Z - 0.2]} size={[1.4, 1.0]} palette={palette} />
       {[-1, 1].map((s) => (
         <group key={s}>
           <Beam from={[s * OUTER, 0, TOWER_Z]} to={[s * OUTER, TOP, TOWER_Z]} w={0.08} color={f} />

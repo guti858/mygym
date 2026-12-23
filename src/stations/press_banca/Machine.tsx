@@ -17,7 +17,7 @@ function Barbell({ c, plates, palette }: { c: Vector3; plates: number[]; palette
         <group key={s}>
           <Tube from={c.clone().add(X.clone().multiplyScalar(s * 0.85))} to={c.clone().add(X.clone().multiplyScalar(s * 0.9))} r={0.03} color={palette.metal} metal={0.8} />
           <Tube from={c.clone().add(X.clone().multiplyScalar(s * 0.9))} to={c.clone().add(X.clone().multiplyScalar(s * 1.1))} r={0.025} color={palette.metal} metal={0.8} />
-          <PlateLoad origin={c.clone().add(X.clone().multiplyScalar(s * SLEEVE))} axis={X.clone().multiplyScalar(s)} plates={plates} />
+          <PlateLoad origin={c.clone().add(X.clone().multiplyScalar(s * SLEEVE))} axis={X.clone().multiplyScalar(s)} plates={plates} colors={palette.plates} />
         </group>
       ))}
     </group>
@@ -29,7 +29,7 @@ export function BancaMachine3D({ m, palette }: { m: BancaMachine; palette: Scene
   const top = m.benchTop;
   return (
     <group>
-      <FootPlate position={[0, 0, 0.12]} size={[1.5, 1.6]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, 0.12]} size={[1.5, 1.6]} palette={palette} />
       {/* Banco plano */}
       <Pad position={[0, top - 0.04, 0.27]} size={[0.3, 0.08, 1.22]} color={palette.pad} />
       <Beam from={[0, top - 0.1, -0.3]} to={[0, top - 0.1, 0.84]} w={0.07} color={f} />

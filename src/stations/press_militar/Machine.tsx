@@ -18,7 +18,7 @@ export function MilitarMachine3D({ m, palette }: { m: MilitarMachine; palette: S
   const stackTop = STACK.y + m.stackPlates * 0.032;
   return (
     <group>
-      <FootPlate position={[0, 0, -0.35]} size={[1.0, 1.7]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, -0.35]} size={[1.0, 1.7]} palette={palette} />
       {/* Torre trasera con el eje de la palanca */}
       {[-0.14, 0.14].map((x) => (
         <Beam key={x} from={[x, 0, p.z]} to={[x, p.y + 0.14, p.z]} w={0.07} color={f} />

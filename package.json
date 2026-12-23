@@ -17,6 +17,7 @@
     "render": "remotion render src/remotion/index.ts",
     "docs": "tsx scripts/gen-docs.ts",
     "anatomy:build": "tsx scripts/anatomy/gen/build.ts",
+    "anatomy:lod": "tsx scripts/anatomy/lod.ts",
     "anatomy:measure": "tsx scripts/anatomy/gen/measure.ts",
     "anatomy:bodymap": "tsx scripts/anatomy/bodymap-svg.ts",
     "env:layout": "tsx scripts/environment/layout.ts",
