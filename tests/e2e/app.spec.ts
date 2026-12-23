@@ -448,3 +448,33 @@ test('móvil: la página no se desplaza (solo el panel de pestañas)', async ({ 
   await expect(page.locator('.hub__player canvas')).toBeVisible();
   expect(await overflowing(page)).not.toContainEqual(expect.stringMatching(/^página/));
 });
+
+test('el plano del gimnasio se pinta dentro del presupuesto (250 llamadas y 250.000 triángulos)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'la escena es la misma en móvil');
+  await page.addInitScript(`(() => {
+    let now = { calls: 0, tris: 0 };
+    window.__frames = [];
+    const P = WebGL2RenderingContext.prototype;
+    for (const [name, count, inst] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) {
+      const draw = P[name];
+      P[name] = function (...a) {
+        now.calls += 1;
+        if (a[0] === 4) now.tris += (a[count] / 3) * (inst ? a[inst] : 1);
+        return draw.apply(this, a);
+      };
+    }
+    const tick = () => {
+      if (now.calls) window.__frames.push(now);
+      now = { calls: 0, tris: 0 };
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })()`);
+  await page.goto('/');
+  // Con la sala y los avatares definitivos: más de 100.000 triángulos.
+  await expect.poll(() => page.evaluate('window.__frames.at(-1)?.tris ?? 0'), { timeout: 45_000 }).toBeGreaterThan(100_000);
+  await page.waitForTimeout(1500);
+  const last = (await page.evaluate('window.__frames.at(-1)')) as { calls: number; tris: number };
+  expect(last.calls).toBeLessThan(250);
+  expect(last.tris).toBeLessThan(250_000);
+});

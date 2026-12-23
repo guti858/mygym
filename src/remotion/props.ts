@@ -1,6 +1,7 @@
 import type { Anthropometry } from '../engine/anthropometry';
 import type { Tempo } from '../engine/timeline';
 import type { HubView } from '../scene/hubCamera';
+import type { Finishes } from '../gym/finishes';
 import type { Ambient, ThemeId } from '../scene/palette';
 
 export const FPS = 30;
@@ -49,6 +50,8 @@ export type StationCompProps = {
   theme: ThemeId;
   /** Ambiente de la sala (por defecto, día). */
   ambient?: Ambient;
+  /** Acabados del gimnasio (por defecto, los de serie). */
+  finishes?: Finishes;
   /** Escala de rótulos (1 con el vídeo a tamaño completo, mayor cuanto más pequeño se muestra). */
   uiScale: number;
   /**
@@ -65,6 +68,8 @@ export type HubCompProps = {
   theme: ThemeId;
   /** Ambiente de la sala (por defecto, día). */
   ambient?: Ambient;
+  /** Acabados del gimnasio (por defecto, los de serie). */
+  finishes?: Finishes;
   uiScale: number;
   /** Giros de 90° (admite fracciones mientras la sala gira). Azimut = −45° + 90° × rotation. */
   rotation: number;

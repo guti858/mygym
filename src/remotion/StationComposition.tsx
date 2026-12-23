@@ -21,7 +21,8 @@ import { STATION_ROOM } from '../scene/layout';
 import { Gauges } from '../scene/Gauges';
 import { XRay } from '../scene/XRay';
 import { gaugeArcs, type GaugeArc } from '../scene/gauges';
-import { AMBIENT_LIGHT, PALETTES, withAmbient, withFloorTint } from '../scene/palette';
+import { scenePalette } from '../gym/finishes';
+import { AMBIENT_LIGHT, withAmbient, withFloorTint, withZone } from '../scene/palette';
 import type { StationCompProps } from './props';
 import { activationAt } from './timing';
 import { useStationFrame } from './useStation';
@@ -98,7 +99,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const { mod, seg, variant, timeline, state, result } = useStationFrame(props, frame, fps);
-  const palette = PALETTES[props.theme];
+  const palette = scenePalette(props.theme, props.finishes);
   // La sala: el ambiente elegido y el suelo con el color de la zona de la estación en el gimnasio.
   const roomPalette = withFloorTint(withAmbient(palette, props.ambient ?? 'dia'), palette.zone[mod.content.zone]);
   const views = mod.content.views;
@@ -213,7 +214,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
           );
         })()}
         <group ref={machineRef}>
-          <mod.Machine m={result.machine} palette={palette} H={seg.H} />
+          <mod.Machine m={result.machine} palette={withZone(palette, mod.content.zone)} H={seg.H} />
         </group>
         <XRay target={machineRef} points={xrayPts} toCamera={toCamera} />
         <group ref={avatarRef}>

@@ -2,6 +2,8 @@ import { Player, type PlayerRef } from '@remotion/player';
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { computeSegments } from '../engine/anthropometry';
 import { evaluateFrame, findVariant, startAtOf } from '../engine/evaluate';
+import { equipped } from '../gym/shop';
+import { useLogbook } from '../logbook/store';
 import { useReview } from '../logbook/useReview';
 import { COMP_H, COMP_W, FPS, canvasDpr, type StationCompProps } from '../remotion/props';
 import { StationComposition, clampElevation } from '../remotion/StationComposition';
@@ -281,6 +283,8 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
   const app = useApp();
   const st = settingsFor(app, id);
   useReview(id, active);
+  const book = useLogbook((s) => s.book);
+  const finishes = useMemo(() => equipped(book), [book]);
   const playerRef = useRef<PlayerRef | null>(null);
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)');
   // Entrada desde el plano del gimnasio: la cámara arranca mirando la máquina desde el mismo lado y,
@@ -315,10 +319,11 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
       mirror: app.showReflection,
       theme: app.theme,
       ambient: app.ambient,
+      finishes,
       uiScale: 1,
       embedded: true,
     }),
-    [id, variant.id, st, app.anthro, app.showMuscles, app.showGauges, app.showOverlay, app.showReflection, app.theme, app.ambient],
+    [id, variant.id, st, app.anthro, app.showMuscles, app.showGauges, app.showOverlay, app.showReflection, app.theme, app.ambient, finishes],
   );
   const startAt = startAtOf(mod.logic, variant.id);
   const duration = useMemo(() => durationInFrames(stationTimeline(st.tempo, st.reps, startAt), FPS), [st.tempo, st.reps, startAt]);

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { buy } from '../gym/shop';
 import { dayKey, emptyLogbook, exportLogbook, mergeLogbooks, readLogbook, type CustomExercise, type Logbook, type SetEntry } from './model';
 
 export const LOGBOOK_KEY = 'mygym:cuaderno';
@@ -38,6 +39,10 @@ export interface LogbookState {
   removeExercise(id: string): void;
   importText(raw: string): { added: number; dropped: number } | null;
   addReview(stationId: string): void;
+  /** Compra un acabado y lo pone; false si no se puede. */
+  buyFinish(id: string): boolean;
+  /** Pone un acabado comprado (null: el de serie). */
+  wearFinish(slot: string, id: string | null): void;
   setRewards(show: boolean): void;
   setRest(sec: number): void;
   stopRest(): void;
@@ -174,6 +179,18 @@ export const useLogbook = create<LogbookState>((set, get) => {
       const id = `${dayKey(at)}|${stationId}`;
       if (get().book.reviews.some((r) => r.id === id)) return;
       write((b) => ({ ...b, reviews: [...b.reviews.filter((r) => r.id !== id), { id, at, stationId }] }));
+    },
+    buyFinish(id) {
+      let done = false;
+      write((b) => {
+        const next = buy(b, id, Date.now());
+        done = next !== null;
+        return next ?? b;
+      });
+      return done;
+    },
+    wearFinish(slot, id) {
+      write((b) => ({ ...b, finishes: Object.fromEntries([...Object.entries(b.finishes).filter(([s]) => s !== slot), ...(id === null ? [] : [[slot, id]])]) }));
     },
     setRewards(show) {
       set({ showRewards: show, ...(!show && get().open === 'retos' ? { open: 'historial' as const } : {}) });

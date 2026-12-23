@@ -7,12 +7,15 @@ import { HubComposition } from '../remotion/HubComposition';
 import { project } from '../scene/camera';
 import { HUB_PLAN_ELEVATION, centerOn, clampPan, focusView, hubCamera, hubMargins, labelLevel, neighbor, panBy, zoomAt, type HubView as HubCam } from '../scene/hubCamera';
 import { HUB_ROUTE } from '../scene/layout';
-import { PALETTES } from '../scene/palette';
+import { finishById, scenePalette } from '../gym/finishes';
+import { equipped } from '../gym/shop';
+import { useLogbook } from '../logbook/store';
 import { CATALOG, ZONE_LABEL, roleInStation, type Zone } from '../stations/catalog';
 import { hubCorners, hubLabelY, hubPoint } from '../stations/hubPlacement';
 import { getModule } from '../stations/modules';
 import { settingsFor, useApp } from '../state/store';
 import { BodyMap, type BodyMapEntry } from '../ui/BodyMap';
+import { GymPanel } from '../ui/GymPanel';
 import { HubMiniMap } from '../ui/HubMiniMap';
 import { HUB_ZOOM_STEP, HubViewBar } from '../ui/HubViewBar';
 import { HubTour, TOUR_LENGTH, tourPoints } from '../ui/HubTour';
@@ -82,7 +85,10 @@ export function HubView({ active }: { active: boolean }) {
   // Recorrido guiado: la cámara va de parada en parada (zona a zona) sobre la vista del usuario.
   const tour = app.hubTour;
   const tourView = useMemo(() => (tour === null ? null : focusView(userView, tourPoints(tour), size, margins)), [tour, userView, size, margins]);
-  const shown = useSmoothHubView(flight?.view ?? tourView ?? userView, reduceMotion);
+  // Tienda de acabados: de cerca, la máquina en la que se ve el que se prueba.
+  const focusEntry = CATALOG.find((c) => c.id === app.gymFocus);
+  const gymView = useMemo(() => (focusEntry ? focusView(userView, hubCorners(focusEntry), size, margins) : null), [focusEntry, userView, size, margins]);
+  const shown = useSmoothHubView(flight?.view ?? tourView ?? gymView ?? userView, reduceMotion);
   // Fundido pendiente del acercamiento a una máquina: se lanza cuando la cámara llega.
   const landing = useRef<(() => void) | null>(null);
   const arrived =
@@ -174,6 +180,7 @@ export function HubView({ active }: { active: boolean }) {
   const lastView = useRef(userView);
   useEffect(() => {
     if (lastView.current !== userView && useApp.getState().hubTour !== null) useApp.getState().set({ hubTour: null });
+    if (lastView.current !== userView && useApp.getState().gymFocus !== null) useApp.getState().set({ gymFocus: null });
     lastView.current = userView;
   }, [userView]);
   // El recorrido avanza solo (salvo en pausa o con «reducir movimiento», que empieza en pausa).
@@ -369,6 +376,12 @@ export function HubView({ active }: { active: boolean }) {
     return out;
   }, [filter]);
 
+  const book = useLogbook((s) => s.book);
+  const finishes = useMemo(() => {
+    const trying = app.gymOpen ? finishById(app.gymPreview ?? undefined) : undefined;
+    return { ...equipped(book), ...(trying ? { [trying.slot]: trying.id } : {}) };
+  }, [book, app.gymOpen, app.gymPreview]);
+
   const props = useMemo<HubCompProps>(
     () => ({
       theme: app.theme,
@@ -387,6 +400,7 @@ export function HubView({ active }: { active: boolean }) {
       dpr,
       anthro: app.anthro,
       ambient: app.ambient,
+      finishes,
       onSelect: (id: string) => {
         // El clic que cierra un arrastre no elige la máquina que haya debajo.
         if (!dragged.current) pick(id);
@@ -396,7 +410,7 @@ export function HubView({ active }: { active: boolean }) {
         if (!dragged.current && useApp.getState().hubSelected) useApp.getState().set({ hubSelected: null });
       },
     }),
-    [app.theme, app.ambient, shown, app.anthro, app.hubLabels, app.hubZones, hovered, highlight, selected, recent, flight, dpr, narrow, pick],
+    [app.theme, app.ambient, finishes, shown, app.anthro, app.hubLabels, app.hubZones, hovered, highlight, selected, recent, flight, dpr, narrow, pick],
   );
 
   const mapActive: Partial<Record<MuscleId, BodyMapEntry>> = {};
@@ -549,7 +563,7 @@ export function HubView({ active }: { active: boolean }) {
               {card}
               {tour !== null && <HubTour step={tour} playing={tourPlaying} onStep={(n) => app.set({ hubTour: Math.max(0, Math.min(TOUR_LENGTH - 1, n)) })} onPlaying={setTourPlaying} onExit={() => app.set({ hubTour: null })} onOpen={(id) => open(id)} />}
               {app.hubMiniMap && zoomed && barSize === 'wide' && (
-                <HubMiniMap palette={PALETTES[app.theme]} cam={cam} chosen={selected ?? recent} onCenter={(p) => commit(centerOn(live.current.userView, p, live.current.size, margins))} />
+                <HubMiniMap palette={scenePalette(app.theme, finishes)} cam={cam} chosen={selected ?? recent} onCenter={(p) => commit(centerOn(live.current.userView, p, live.current.size, margins))} />
               )}
             </div>
             <div onPointerDown={(e) => e.stopPropagation()}>
@@ -571,6 +585,10 @@ export function HubView({ active }: { active: boolean }) {
       </section>
 
       <aside className="hub__side" data-fit="gimnasio">
+        {app.gymOpen ? (
+          <GymPanel />
+        ) : (
+          <>
         <div className="hub__intro">
           <p className="eyebrow">Gimnasio isométrico · 12 estaciones</p>
           <h1>
@@ -615,6 +633,8 @@ export function HubView({ active }: { active: boolean }) {
             Fuentes y avisos
           </button>
         </p>
+          </>
+        )}
       </aside>
     </div>
   );

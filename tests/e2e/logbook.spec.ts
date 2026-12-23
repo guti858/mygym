@@ -134,6 +134,35 @@ test('retos: se completan al apuntar, dan monedas y se pueden ocultar', async ({
   await expect(d.getByRole('button', { name: 'Retos', exact: true })).toBeVisible();
 });
 
+test('mi gimnasio: se prueba un acabado, se compra con monedas y se queda puesto', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 23, 18, 30) });
+  await page.addInitScript(`(() => {
+    const set = (day) => ({ id: 's' + day, at: new Date(2026, 11, day, 18).getTime(), exerciseId: 'press_banca', variantId: 'medio', kg: 60, unit: 'total', reps: 8 });
+    // Tres semanas de tres días: 3 × 40 monedas, más los retos que toquen.
+    if (!localStorage.getItem('mygym:cuaderno')) localStorage.setItem('mygym:cuaderno', JSON.stringify({ version: 1, exercises: [], sets: [7, 8, 9, 14, 15, 16, 21, 22, 23].map(set) }));
+  })()`);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Cuaderno' }).first().click();
+  await dialog(page).getByRole('button', { name: 'Retos', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Personalizar mi gimnasio' }).click();
+  const shop = page.getByRole('region', { name: 'Mi gimnasio' });
+  const coins = async () => Number(await shop.locator('.gym__coins strong').innerText());
+  const before = await coins();
+  expect(before).toBeGreaterThanOrEqual(120);
+  // Probarlo no lo compra.
+  await shop.getByRole('group', { name: 'Paredes' }).getByRole('button', { name: /Arena/ }).click();
+  expect(await coins()).toBe(before);
+  await shop.getByRole('button', { name: 'Comprar por 80' }).click();
+  await expect.poll(coins).toBe(before - 80);
+  await expect(shop.getByRole('group', { name: 'Paredes' }).getByRole('button', { name: 'Arena', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // Uno que no alcanza se puede ver, pero no comprar.
+  await shop.getByRole('group', { name: 'Estructura' }).getByRole('button', { name: /Dorada/ }).click();
+  await expect(shop.getByRole('button', { name: 'Comprar por 300' })).toBeDisabled();
+  await shop.getByRole('button', { name: 'Listo' }).click();
+  await expect(shop).toHaveCount(0);
+  expect(await page.evaluate(`JSON.parse(localStorage.getItem('mygym:cuaderno')).finishes`)).toEqual({ pared: 'pared-arena' });
+});
+
 test.describe('sin conexión', () => {
   test.use({ serviceWorkers: 'allow' });
   test('la app abre, muestra la técnica y apunta en modo avión', async ({ page, context }) => {

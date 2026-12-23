@@ -19,7 +19,8 @@ import { ContactShadows, bodyBlobs, type Blob } from '../scene/ContactShadows';
 import { MACHINE_GROUP, MachineBatch } from '../scene/MachineBatch';
 import type { SolvedBody } from '../engine/body';
 import { Mat } from '../scene/kit';
-import { AMBIENT_LIGHT, PALETTES, withAmbient, withZone, type ScenePalette } from '../scene/palette';
+import { finishesKey, scenePalette } from '../gym/finishes';
+import { AMBIENT_LIGHT, withAmbient, withZone, type ScenePalette } from '../scene/palette';
 import { Placeholder } from '../scene/Placeholder';
 import { MUSCLES } from '../content/muscles';
 import { CATALOG, ZONE_LABEL, type CatalogEntry, type Zone } from '../stations/catalog';
@@ -85,7 +86,7 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
   const [envAtMount] = useState(() => env !== null);
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
-  const palette = PALETTES[props.theme];
+  const palette = scenePalette(props.theme, props.finishes);
   const seg = useMemo(() => computeSegments(props.anthro), [props.anthro]);
   // Las máquinas del plano se animan a 15 fps (ver ActiveStation).
   const tStations = (Math.floor(frame / 2) * 2) / fps;
@@ -142,11 +143,11 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
       { x0: lx - lw / 2, x1: lx + lw / 2, y0: ly - (level ? 48 : 30) * unit, y1: ly },
     ];
   });
-  const zoneLabelAt: { key: string; text: string; at: [number, number] }[] = [];
+  const zoneLabelAt: { key: string; text: string; accent: string; at: [number, number] }[] = [];
   for (const region of showZones ? LABEL_REGIONS : []) {
     const zr = region.rect;
-    const w = region.text.length * (0.68 * 15 * unit + 2);
-    const h = 18 * unit;
+    const w = region.text.length * (0.68 * 13 * unit + 1.5) + 14 * unit;
+    const h = 24 * unit;
     let best: [number, number] = [0, 0];
     let bestScore = -Infinity;
     for (let i = 0; i <= 4; i++) {
@@ -161,7 +162,7 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
         }
       }
     }
-    zoneLabelAt.push({ key: region.key, text: region.text, at: best });
+    zoneLabelAt.push({ key: region.key, text: region.text, accent: palette.zoneAccent[region.key as Zone] ?? palette.metal, at: best });
     occupied.push({ x0: best[0] - w / 2, x1: best[0] + w / 2, y0: best[1] - h / 2, y1: best[1] + h / 2 });
   }
 
@@ -228,7 +229,7 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
           );
         })()}
         <ContactShadows blobs={blobs} opacity={props.theme === 'claro' ? 0.34 : 0.55} />
-        <MachineBatch version={`${tStations}|${props.theme}|${seg.H}|${props.anthro.sex}|${anatomy ? 1 : 0}`}>
+        <MachineBatch version={`${tStations}|${props.theme}|${finishesKey(props.finishes)}|${seg.H}|${props.anthro.sex}|${anatomy ? 1 : 0}`}>
         {CATALOG.map((entry, i) => {
           const mod = getModule(entry.id);
           const hl = props.highlight[entry.id];
@@ -284,7 +285,7 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
         />
       )}
 
-      {zoneLabelAt.map(({ key, text, at: [x, y] }) => (
+      {zoneLabelAt.map(({ key, text, accent, at: [x, y] }) => (
         <div
           key={key}
           style={{
@@ -292,13 +293,17 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
             left: x,
             top: y,
             color: palette.label,
-            opacity: dim ? 0.4 : 0.75,
-            textShadow: `0 0 ${4 * unit}px ${palette.bg}, 0 0 ${2 * unit}px ${palette.bg}`,
+            opacity: dim ? 0.4 : 0.9,
+            // Fondo propio: se lee igual sobre el suelo, el mostrador o las máquinas.
+            background: palette.labelBg,
+            borderBottom: `${2 * unit}px solid ${accent}`,
+            borderRadius: 4 * unit,
+            padding: `${2 * unit}px ${7 * unit}px`,
             translate: '-50% -50%',
             whiteSpace: 'nowrap',
-            fontSize: 15 * unit,
+            fontSize: 13 * unit,
             fontWeight: 800,
-            letterSpacing: 2,
+            letterSpacing: 1.5,
             textTransform: 'uppercase',
             pointerEvents: 'none',
           }}
@@ -306,6 +311,23 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
           {text}
         </div>
       ))}
+
+      {/* Guía de cada rótulo a su máquina: sin ella, el rótulo parece de la máquina que queda detrás. */}
+      <svg width={width} height={height} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} aria-hidden="true">
+        {CATALOG.map((entry) => {
+          const chosen = props.hovered === entry.id || dim === entry.id || props.recent === entry.id;
+          if (!showLabels && !chosen) return null;
+          const [x, y] = project(cam, hubPoint(entry, hubLabelY(entry)));
+          const [mx, my] = project(cam, hubPoint(entry, hubFootprint(entry).height * 0.62));
+          return (
+            <g key={entry.id} opacity={dim && !chosen ? 0.4 : 1} stroke={chosen ? palette.accent : palette.label} fill={chosen ? palette.accent : palette.label}>
+              <line x1={x} y1={y} x2={mx} y2={my} stroke={palette.bg} strokeOpacity={0.6} strokeWidth={4 * unit} />
+              <line x1={x} y1={y} x2={mx} y2={my} strokeWidth={1.8 * unit} />
+              <circle cx={mx} cy={my} r={3.6 * unit} stroke={palette.bg} strokeWidth={1.2 * unit} />
+            </g>
+          );
+        })}
+      </svg>
 
       {CATALOG.map((entry) => {
         const hovered = props.hovered === entry.id;

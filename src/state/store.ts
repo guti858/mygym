@@ -54,6 +54,10 @@ export interface AppState {
   hubMiniMap: boolean;
   /** Recorrido guiado por el gimnasio: paso actual (índice de HUB_ROUTE) o null si no hay recorrido. */
   hubTour: number | null;
+  /** Tienda de acabados: abierta, acabado que se prueba sin comprar y máquina que se mira de cerca. */
+  gymOpen: boolean;
+  gymPreview: string | null;
+  gymFocus: string | null;
   /** Ambiente de la sala (luz de los ventanales y de las tiras LED). */
   ambient: Ambient;
   /**
@@ -91,6 +95,9 @@ export interface AppState {
         | 'hubZones'
         | 'hubMiniMap'
         | 'hubTour'
+        | 'gymOpen'
+        | 'gymPreview'
+        | 'gymFocus'
         | 'ambient'
         | 'muscleFilter'
         | 'consoleOpen'
@@ -186,6 +193,9 @@ export const useApp = create<AppState>((set, get) => ({
   hubZones: true,
   hubMiniMap: true,
   hubTour: null,
+  gymOpen: false,
+  gymPreview: null,
+  gymFocus: null,
   ambient: isAmbient(persisted.ambient) ? persisted.ambient : 'dia',
   entryCamera: null,
   muscleFilter: null,

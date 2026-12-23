@@ -47,14 +47,24 @@ export interface Review {
   stationId: string;
 }
 
+/** Acabado comprado para el gimnasio (id de src/gym/finishes.ts) y lo que costó. */
+export interface Purchase {
+  id: string;
+  at: number;
+  price: number;
+}
+
 export interface Logbook {
   version: typeof LOGBOOK_VERSION;
   sets: SetEntry[];
   exercises: CustomExercise[];
   reviews: Review[];
+  purchases: Purchase[];
+  /** Acabado puesto en cada pieza del gimnasio. */
+  finishes: Readonly<Record<string, string>>;
 }
 
-export const emptyLogbook = (): Logbook => ({ version: LOGBOOK_VERSION, sets: [], exercises: [], reviews: [] });
+export const emptyLogbook = (): Logbook => ({ version: LOGBOOK_VERSION, sets: [], exercises: [], reviews: [], purchases: [], finishes: {} });
 
 /* ───────────── Carga ───────────── */
 
@@ -191,6 +201,11 @@ function readReview(o: unknown): Review | null {
   return { id: o.id, at: o.at, stationId: o.stationId };
 }
 
+function readPurchase(o: unknown): Purchase | null {
+  if (!isObj(o) || !isText(o.id) || !isNum(o.at) || !isNum(o.price) || o.price < 0) return null;
+  return { id: o.id, at: o.at, price: o.price };
+}
+
 /** Quita ids repetidos (gana el primero). */
 function unique<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -217,9 +232,12 @@ export function readLogbook(raw: string): ReadResult | null {
   // Los cuadernos anteriores a los retos no los tienen.
   const rawReviews = Array.isArray(o.reviews) ? o.reviews : [];
   const reviews = rawReviews.map(readReview).filter((r) => r !== null);
+  const rawPurchases = Array.isArray(o.purchases) ? o.purchases : [];
+  const purchases = rawPurchases.map(readPurchase).filter((p) => p !== null);
+  const finishes = Object.fromEntries(Object.entries(isObj(o.finishes) ? o.finishes : {}).filter((e): e is [string, string] => isText(e[1])));
   return {
-    book: { version: LOGBOOK_VERSION, sets: unique(sets), exercises: unique(exercises), reviews: unique(reviews) },
-    dropped: o.sets.length - sets.length + (o.exercises.length - exercises.length) + (rawReviews.length - reviews.length),
+    book: { version: LOGBOOK_VERSION, sets: unique(sets), exercises: unique(exercises), reviews: unique(reviews), purchases: unique(purchases), finishes },
+    dropped: o.sets.length - sets.length + (o.exercises.length - exercises.length) + (rawReviews.length - reviews.length) + (rawPurchases.length - purchases.length),
   };
 }
 
@@ -227,7 +245,7 @@ export function readLogbook(raw: string): ReadResult | null {
 export function mergeLogbooks(current: Logbook, other: Logbook): { book: Logbook; added: number } {
   const sets = unique([...current.sets, ...other.sets]);
   return {
-    book: { version: LOGBOOK_VERSION, sets, exercises: unique([...current.exercises, ...other.exercises]), reviews: unique([...current.reviews, ...other.reviews]) },
+    book: { version: LOGBOOK_VERSION, sets, exercises: unique([...current.exercises, ...other.exercises]), reviews: unique([...current.reviews, ...other.reviews]), purchases: unique([...current.purchases, ...other.purchases]), finishes: { ...other.finishes, ...current.finishes } },
     added: sets.length - current.sets.length,
   };
 }

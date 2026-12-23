@@ -2556,6 +2556,81 @@ input[type='range'] {
   font-size: 13.5px;
 }
 
+.rw-gym {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+
+/* ───────────── Mi gimnasio (tienda de acabados) ───────────── */
+.gym {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gym__coins {
+  margin: 0;
+  color: var(--muted);
+}
+.gym__coins strong {
+  color: var(--text);
+  font-size: 20px;
+}
+.gym__slot h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+}
+.gym__slot h3 .muted {
+  font-weight: 400;
+}
+.gym__swatches {
+  display: flex;
+  gap: 6px;
+}
+.gym-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  max-width: 64px;
+  min-height: 48px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.gym-swatch i {
+  width: 100%;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+}
+.gym-swatch.is-picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+.gym__buy {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13.5px;
+}
+.gym__buy .log-save {
+  flex: none;
+}
+
 /* ───────────── Responsive ───────────── */
 @media (max-width: 1360px) {
   .station {

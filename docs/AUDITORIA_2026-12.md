@@ -1,6 +1,6 @@
 # Auditoría y propuesta de hoja de ruta (diciembre de 2026)
 
-> Estado: hoja de ruta **aprobada**. R1, R2, R3 y R4, hechas; el cuaderno está pendiente de probarse en un móvil real. Las secciones 2 a 4 describen la app antes de R1.
+> Estado: hoja de ruta **aprobada**. R1 a R5, hechas; el cuaderno está pendiente de probarse en un móvil real. Las secciones 2 a 4 describen la app antes de R1.
 
 ## 1. Conclusión
 
@@ -59,6 +59,8 @@ Pasan 209 de los 210 tests, incluidos todos los de contrato de las estaciones. E
 | E5 | **Las máquinas se confunden con su base**: estructura y plataforma tienen casi el mismo gris azulado. | `src/scene/palette.ts` | Base de caucho más oscura y mate, estructura más clara y un acento por zona |
 | E6 | **Rótulos ambiguos.** «Mancuernas» queda junto al press inclinado, «Press inclinado» junto al remo, y «Recepción» no se lee sobre el mostrador oscuro. | `HubComposition.tsx` | Línea guía hasta la máquina, anclaje más bajo y fondo en los nombres de zona |
 | E7 | **El exterior de las ventanas parece una sierra**: la silueta de edificios no se reconoce. | `scripts/environment/build_rooms.py` | Paisaje más simple y desenfocado. Requiere volver a hornear (unos 12 min) |
+
+**Hecho en R5 (E3–E7):** de 1.027 a 123 llamadas de dibujo y de 846.000 a 149.000 triángulos por repintado, medido en la misma vista. El exterior de las ventanas se cambió por una textura generada en la app, sin volver a hornear: el reflejo horneado de los espejos conserva el paisaje antiguo. Falta medir los fotogramas por segundo en un móvil real.
 
 **Descartado como prioridad:** biselar cantos, dar más metal y suavizar los cilindros de las máquinas. Lo probé y a esta escala apenas se nota. El contraste (E5) y el contacto con el suelo (E4) aportarán más.
 
@@ -125,7 +127,7 @@ Sustituye a la numeración anterior de `PLAN.md`, `CONSEJO_GIMNASIO_3D.md` y `JU
 | ✅ **R2 · Cuaderno** | Apuntar series, última vez, descanso, ejercicios propios, corregir y borrar, exportar e importar, uso sin conexión | Se registra un entrenamiento completo en el móvil y en modo avión; repetir una serie cuesta dos toques | Grande |
 | ✅ **R3 · Progreso** | Historial, evolución por máquina, series semanales por grupo muscular sobre el mapa corporal, récords | Cada gráfica cuadra con las series apuntadas | Medio |
 | ✅ **R4 · Retos y recompensas** | Experiencia, nivel, monedas, retos semanales y mensuales | Se cumplen las reglas de 5.3, con tests | Medio |
-| **R5 · Mi gimnasio** | Rendimiento E3, escenario E4–E7 y tienda de acabados | Se cumple el objetivo de E3; los acabados se ven bien en los tres temas | Grande |
+| ✅ **R5 · Mi gimnasio** | Rendimiento E3, escenario E4–E7 y tienda de acabados | Se cumple el objetivo de E3; los acabados se ven bien en los tres temas | Grande |
 | **R6 · Pulido** | Avatar vivo A5–A7, «Caza el error», decoración y modelos de máquina, copia en la nube si hace falta | Según lo que se use de verdad | Abierto |
 
 **Por qué el escenario baja a R5:** es donde la personalización le da sentido. Las mejoras de contraste (E5) y los acabados tocan los mismos colores, así que conviene hacerlos juntos.

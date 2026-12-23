@@ -251,7 +251,8 @@ export function mixHex(a: string, b: string, t: number): string {
 
 // Una paleta derivada por combinación: la identidad se conserva (las salas no se rehacen en cada fotograma).
 const derived = new WeakMap<ScenePalette, Map<string, ScenePalette>>();
-function derive(p: ScenePalette, key: string, make: () => ScenePalette): ScenePalette {
+/** Paleta derivada de `p`, la misma para la misma clave. */
+export function deriveOnce(p: ScenePalette, key: string, make: () => ScenePalette): ScenePalette {
   let m = derived.get(p);
   if (!m) derived.set(p, (m = new Map()));
   let out = m.get(key);
@@ -262,7 +263,7 @@ function derive(p: ScenePalette, key: string, make: () => ScenePalette): ScenePa
 /** Colores de la sala para un ambiente. */
 export function withAmbient(p: ScenePalette, a: Ambient): ScenePalette {
   if (a === 'dia') return p;
-  return derive(p, `ambiente:${a}`, () => ({
+  return deriveOnce(p, `ambiente:${a}`, () => ({
     ...p,
     room: {
       ...p.room,
@@ -274,10 +275,10 @@ export function withAmbient(p: ScenePalette, a: Ambient): ScenePalette {
 
 /** Suelo de la sala de una estación con el color de su zona del gimnasio (decisión Z5 del acta). */
 export function withFloorTint(p: ScenePalette, color: string, t = 0.55): ScenePalette {
-  return derive(p, `suelo:${color}:${t}`, () => ({ ...p, room: { ...p.room, floorA: mixHex(p.room.floorA, color, t) } }));
+  return deriveOnce(p, `suelo:${color}:${t}`, () => ({ ...p, room: { ...p.room, floorA: mixHex(p.room.floorA, color, t) } }));
 }
 
 /** Paleta de una máquina: el filo de su placa base lleva el color de su zona. */
 export function withZone(p: ScenePalette, zone: keyof ScenePalette['zoneAccent']): ScenePalette {
-  return derive(p, `zona:${zone}`, () => ({ ...p, trim: p.zoneAccent[zone] }));
+  return deriveOnce(p, `zona:${zone}`, () => ({ ...p, trim: p.zoneAccent[zone] }));
 }
