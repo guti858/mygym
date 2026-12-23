@@ -30,7 +30,7 @@ Medido en las 40 modalidades, a 120 muestras por segundo, con el perfil por defe
 
 | # | Hallazgo | Dónde | Mejora |
 |---|---|---|---|
-| A1 | **Tirón a mitad de cada repetición.** La curva cúbica pasa de acelerar al máximo a frenar al máximo en un instante, y su velocidad punta es 3 veces la media. | `src/remotion/timing.ts:59` | Curva de mínima sacudida, `u³(10 − 15u + 6u²)`: punta de 1,9 veces la media |
+| A1 | **Tirón a mitad de cada repetición.** La curva cúbica pasa de acelerar al máximo a frenar al máximo en un instante, y su velocidad punta es 3 veces la media. | `src/remotion/timing.ts:49` | Curva de mínima sacudida, `u³(10 − 15u + 6u²)`: punta de 1,9 veces la media |
 | A2 | **Quiebros en escápula y tronco.** Las claves se unen con rectas. Se nota sobre todo en jalón y dominadas. | `sampleKeys`, `src/engine/math.ts:106` | Interpolación cúbica monótona (PCHIP), que no se pasa de los ángulos definidos |
 | A3 | **Los músculos cambian de golpe** al cambiar de fase (por ejemplo, de 0,45 a 1), tanto en brillo como en volumen. | `activationFor`, `src/remotion/timing.ts` | Transición de 150–250 ms |
 | A4 | **Los 12 avatares del gimnasio van sincronizados**, con el mismo ciclo de 4 s. | `ActiveStation`, `src/remotion/HubComposition.tsx` | Desfase por estación y duraciones que encajen en el bucle; coste casi nulo |
