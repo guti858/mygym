@@ -4,12 +4,9 @@
 
 ## 1. Conclusión
 
-La base es sólida, pero la hoja de ruta ha seguido añadiendo funciones sin cerrar la validación del contenido, y el juego educativo ya empezado depende de ella. Orden recomendado:
+**Qué es MyGym:** una herramienta para usar *durante* el entrenamiento. Consultas la técnica de la máquina, apuntas la serie y ves tu progreso. Encima lleva una capa ligera de videojuego: experiencia, monedas y retos que sirven para personalizar tu gimnasio. No es un juego ni un curso.
 
-1. **Arreglar el movimiento** (R1): cambios pequeños que mejoran las 12 estaciones a la vez.
-2. **Aligerar el gimnasio** (R2) antes de añadirle más decoración.
-3. **Validar Jalón y Prensa**, y lanzar con ellas el primer reto del juego (R3).
-4. **Dar vida al avatar y mejorar el escenario** (R4 y R5).
+La consulta ya existe y es sólida. **Lo que falta es apuntar series**, y de ahí salen el seguimiento, los retos y las recompensas. Por eso el registro pasa a ser lo primero, después de unos arreglos rápidos de movimiento.
 
 ## 2. Estado comprobado
 
@@ -67,24 +64,77 @@ Pasan 209 de los 210 tests, incluidos todos los de contrato de las estaciones. E
 
 **Se mantiene el planteamiento:** cámara ortográfica, luz horneada y geometría por código. Pasar a perspectiva o a luz en tiempo real empeoraría la lectura de los ángulos o el rendimiento.
 
-## 5. Cambios en la hoja de ruta
+## 5. Producto: consulta, registro y recompensa
 
-- **Una sola numeración.** «F4» y «F5» significan cosas distintas en `PLAN.md` y en `CONSEJO_GIMNASIO_3D.md`, y el juego usa G0–G6. Propongo R1–R6 para lo que sigue.
-- **Cerrar la validación por estaciones**, no las 12 a la vez. Una estación validada puede tener retos; las demás quedan en modo consulta.
-- **Integrar el juego en el plan.** La rama `claude/pensive-galileo-jod54v` tiene el plan (`docs/JUEGO.md`) y el modelo de progreso, con tests, sin fusionar.
-- **Adelantar la medición en móvil.** El plan del juego la deja para G4; debería ser requisito de R2.
+### 5.1 El uso que manda
+
+De pie, con el móvil en una mano, entre series y quizá sin cobertura:
+
+1. Abro la máquina.
+2. Veo lo que hice la última vez y, si dudo, la técnica.
+3. Apunto peso y repeticiones en **dos toques** (los valores de la última vez ya están puestos).
+4. Empieza el descanso.
+
+Si apuntar es más lento que en las notas del móvil, no se usará, y sin datos el resto no tiene sentido.
+
+### 5.2 Qué ayuda y qué falta
+
+| Ya existe | Falta o hay que cambiar |
+|---|---|
+| 12 estaciones y 40 modalidades, con sus músculos principales y secundarios: permite el seguimiento por máquina y por grupo muscular | Ejercicios que no están en el gimnasio (sentadilla, peso muerto, curl femoral…). Se deben poder apuntar como **ejercicio propio**, sin técnica en 3D |
+| Control de carga adaptado a cada máquina | En barra y discos cuenta **solo los discos**: 60 kg en banca son 80 con la barra. El registro debe mostrar y guardar el total sin ambigüedad |
+| Ajustes por estación guardados en el dispositivo | Son los de la animación (máximo 10 repeticiones) y se sobrescriben. El historial necesita **datos propios** |
+| Diseño para móvil | La escena ocupa la parte alta y no hay botón para apuntar. Tiene que estar siempre a mano y funcionar **antes de que cargue el 3D** |
+| Colores por ranura en salas y máquinas | Son la base de la personalización: cambiar paredes, suelo o tapizados no exige volver a hornear la luz |
+| — | **Uso sin conexión** e instalación en el móvil. Hoy no hay nada de esto |
+
+### 5.3 Capa de videojuego
+
+| Elemento | Propuesta |
+|---|---|
+| **Experiencia** | Por sesión registrada, con un tope diario. Sube el nivel y nunca se gasta |
+| **Monedas** | Por retos semanales y mensuales. Se gastan en personalizar |
+| **Retos** | «Entrena 3 días esta semana», «trabaja la espalda dos veces», «completa todas las zonas este mes», «repasa la técnica de una máquina nueva» |
+| **Mi gimnasio** | Primero, colores y acabados de paredes, suelo, estructura, tapizados y discos. Después, piezas de decoración. Al final, modelos distintos de máquina, que son lo más caro de producir |
+
+Reglas para que siga siendo una herramienta:
+
+- **No se premia levantar más peso.** Los récords se celebran, pero no dan monedas: pagar por kilos empujaría a sacrificar la técnica o a inventar datos.
+- **La racha es semanal**, no diaria: descansar también es entrenar.
+- **Nada útil se bloquea.** Técnica, registro y gráficas están abiertos desde el primer día.
+- **Sin dinero real** ni clasificaciones. Los datos los apunta cada uno y no se pueden comprobar.
+- **Los discos conservan colores distinguibles** en cualquier acabado, porque indican el peso.
+- **La capa se puede ocultar** para quien solo quiera el cuaderno.
+
+### 5.4 Qué pasa con el plan del juego
+
+La rama `claude/pensive-galileo-jod54v` (`docs/JUEGO.md` y su modelo de progreso) no se fusiona tal cual.
+
+- **Se aprovecha:** niveles, resumen semanal, dominio por músculo, y guardado, validación y exportación de datos.
+- **Se cambia:** la experiencia sale de entrenar, no de puntuar en retos; la racha pasa a semanal.
+- **Se descarta:** el bloqueo de zonas y «Ejecuta tú».
+- **Queda como extra:** «Caza el error», un reto corto y opcional.
+
+## 6. Hoja de ruta
+
+Sustituye a la numeración anterior de `PLAN.md`, `CONSEJO_GIMNASIO_3D.md` y `JUEGO.md`.
 
 | Fase | Contenido | Terminada cuando | Tamaño |
 |---|---|---|---|
-| **R1 · Movimiento y nitidez** | A1–A4, E1, E2 | Un test limita los saltos de aceleración en las 40 modalidades; la sala entra completa en los cuatro giros | Pequeño |
-| **R2 · Rendimiento** | E3, medición en un móvil y un portátil reales, actualizar Remotion | Se cumplen los objetivos de E3 y hay cifras reales anotadas | Medio |
-| **R3 · Validar y primer reto** | Validación de Jalón y Prensa; «Caza el error» (G1) | Las dos estaciones están marcadas como validadas y el reto se juega entero | Medio |
-| **R4 · Avatar vivo** | A5, A6; A7 si se aprueba | Los ángulos evaluados no cambian con la capa de vida | Medio |
-| **R5 · Escenario v4** | E4–E7 | Revisión en los tres temas y cuatro giros; la sala no supera 3,5 MB | Medio |
-| **R6 · Juego completo** | G2–G5 y validación del resto de estaciones | Según `JUEGO.md` | Grande |
+| **R1 · Arreglos rápidos** | Movimiento A1–A4, encuadre E1, nitidez E2 | Un test limita los saltos de aceleración en las 40 modalidades; la sala entra completa en los cuatro giros | Pequeño |
+| **R2 · Cuaderno** | Apuntar series, última vez, descanso, ejercicios propios, corregir y borrar, exportar e importar, uso sin conexión | Se registra un entrenamiento completo en el móvil y en modo avión; repetir una serie cuesta dos toques | Grande |
+| **R3 · Progreso** | Historial, evolución por máquina, series semanales por grupo muscular sobre el mapa corporal, récords | Cada gráfica cuadra con las series apuntadas | Medio |
+| **R4 · Retos y recompensas** | Experiencia, nivel, monedas, retos semanales y mensuales | Se cumplen las reglas de 5.3, con tests | Medio |
+| **R5 · Mi gimnasio** | Rendimiento E3, escenario E4–E7 y tienda de acabados | Se cumple el objetivo de E3; los acabados se ven bien en los tres temas | Grande |
+| **R6 · Pulido** | Avatar vivo A5–A7, «Caza el error», decoración y modelos de máquina, copia en la nube si hace falta | Según lo que se use de verdad | Abierto |
 
-## 6. Decisiones pendientes
+**Por qué el escenario baja a R5:** es donde la personalización le da sentido. Las mejoras de contraste (E5) y los acabados tocan los mismos colores, así que conviene hacerlos juntos.
 
-1. ¿Se aprueba este orden, con R1 primero?
-2. ¿El juego educativo es la dirección del producto? Si no, R3 se queda solo en la validación y R6 desaparece.
-3. ¿Debe la carga cambiar el ritmo del movimiento (A7)? El plan original dice que la carga no altera la técnica ideal.
+**Validación del contenido, en paralelo.** La mejor forma de hacerla es usar la app en tu gimnasio desde R2 y marcar cada estación al probarla. Mientras tanto, la app debe indicar qué estaciones están sin revisar.
+
+**Riesgo principal: perder el historial.** Los datos vivirán solo en el dispositivo, y el navegador puede borrarlos (Safari lo hace tras un tiempo sin visitar la web). Por eso la exportación y la instalación entran en R2. Una cuenta con copia en la nube es otra decisión: exige servidor y tratar datos personales.
+
+## 7. Decisiones pendientes
+
+1. **¿Solo para ti o para más gente?** Para uso propio basta con guardar en el dispositivo. Si lo van a usar otras personas, la copia en la nube debería adelantarse a R4.
+2. **¿Debe la carga cambiar el ritmo del movimiento (A7)?** El plan original dice que la carga no altera la técnica ideal.
