@@ -5,10 +5,12 @@ import { MAX_KG, MAX_REPS, agoText, barKg, byDay, cleanKg, cleanReps, dayKey, fo
 import { exportText, useLogbook, type LogTab } from '../logbook/store';
 import { clock, useRestLeft } from '../logbook/useRest';
 import { beats, bestSet, setsOf } from '../logbook/progress';
+import { gained, rewards } from '../logbook/rewards';
 import { applyUpdate, useUpdate } from '../pwa';
 import { CATALOG } from '../stations/catalog';
 import { getModule } from '../stations/modules';
 import { ProgressPanel } from './ProgressPanel';
+import { RewardsPanel } from './RewardsPanel';
 
 const MUSCLE_OPTIONS = [...MUSCLE_IDS].sort((a, b) => MUSCLES[a].name.localeCompare(MUSCLES[b].name, 'es'));
 const NEW = 'nuevo';
@@ -60,6 +62,8 @@ function SetForm({ editing }: { editing: SetEntry | undefined }) {
   const [saved, setSaved] = useState(false);
   /** Serie superada, si la última apuntada es un récord. */
   const [record, setRecord] = useState<{ now: string; before: string } | null>(null);
+  /** Retos completados y nivel alcanzado con la última serie. */
+  const [won, setWon] = useState<ReturnType<typeof gained> | null>(null);
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 1000);
@@ -79,7 +83,9 @@ function SetForm({ editing }: { editing: SetEntry | undefined }) {
     if (editing) return log.editSet(editing.id, values);
     const before = bestSet(setsOf(book, exerciseId, variantId));
     setRecord(before && beats(values, before) ? { now: setText({ ...values, unit }), before: setText(before) } : null);
+    const had = rewards(book, Date.now());
     log.addSet({ exerciseId, ...(variantId ? { variantId } : {}), ...values, unit, ...(unit === 'corporal' ? { bodyKg: bodyMass() } : {}) });
+    setWon(gained(had, rewards(useLogbook.getState().book, Date.now())));
     setSaved(true);
   };
 
@@ -129,6 +135,20 @@ function SetForm({ editing }: { editing: SetEntry | undefined }) {
         <button type="submit" className="log-save" disabled={!kgOk || !repsOk} aria-disabled={saved}>
           {saved ? '✔ Apuntada' : 'Apuntar serie'}
         </button>
+      )}
+      {won && !editing && log.showRewards && (won.challenges.length > 0 || won.level !== null) && (
+        <p className="log-record" role="status">
+          {won.challenges.map((c) => (
+            <span key={c.id} className="log-won">
+              <strong>Reto completado: {c.title}</strong> · +{c.coins} monedas
+            </span>
+          ))}
+          {won.level !== null && (
+            <span className="log-won">
+              <strong>Subes al nivel {won.level}</strong>
+            </span>
+          )}
+        </p>
       )}
       {record && !editing && (
         <p className="log-record" role="status">
@@ -397,6 +417,13 @@ function HistoryPanel() {
           {message}
         </p>
       </section>
+      {!log.showRewards && (
+        <p>
+          <button type="button" className="link-btn" onClick={() => log.setRewards(true)}>
+            Mostrar retos y recompensas
+          </button>
+        </p>
+      )}
     </>
   );
 }
@@ -405,6 +432,7 @@ const TABS: Array<[LogTab, string]> = [
   ['apuntar', 'Apuntar'],
   ['historial', 'Historial'],
   ['progreso', 'Progreso'],
+  ['retos', 'Retos'],
 ];
 
 /** Cuaderno de entrenamiento: apuntar series y ver el historial. En móvil sube desde abajo. */
@@ -412,6 +440,7 @@ export function LogDialog() {
   const open = useLogbook((s) => s.open);
   const removed = useLogbook((s) => s.removed);
   const unsaved = useLogbook((s) => s.unsaved);
+  const showRewards = useLogbook((s) => s.showRewards);
   const { show, close, undoRemove } = useLogbook.getState();
   const waiting = useUpdate((s) => s.waiting);
   const ref = useRef<HTMLDialogElement>(null);
@@ -432,7 +461,7 @@ export function LogDialog() {
             </button>
           </header>
           <div className="tabs log-tabs" role="group" aria-label="Sección del cuaderno">
-            {TABS.map(([id, label]) => (
+            {TABS.filter(([id]) => id !== 'retos' || showRewards).map(([id, label]) => (
               <button key={id} type="button" className={open === id ? 'is-on' : ''} aria-pressed={open === id} onClick={() => show(id)}>
                 {label}
               </button>
@@ -443,7 +472,7 @@ export function LogDialog() {
               El navegador no deja guardar en este dispositivo. Exporta el cuaderno desde Historial antes de cerrar.
             </p>
           )}
-          {open === 'apuntar' ? <LogPanel /> : open === 'historial' ? <HistoryPanel /> : <ProgressPanel />}
+          {open === 'apuntar' ? <LogPanel /> : open === 'historial' ? <HistoryPanel /> : open === 'progreso' ? <ProgressPanel /> : <RewardsPanel />}
           {removed && (
             <p className="log-undo" role="status">
               Serie borrada ({setText(removed)}).{' '}

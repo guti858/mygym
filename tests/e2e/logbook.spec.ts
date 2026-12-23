@@ -106,6 +106,34 @@ test('progreso: la semana, el récord y la evolución cuadran con lo apuntado', 
   await expect(d.getByText('Semana pasada')).toBeVisible();
 });
 
+test('retos: se completan al apuntar, dan monedas y se pueden ocultar', async ({ page }) => {
+  // Miércoles: con lunes y martes hechos, la serie de hoy completa «Entrena 3 días».
+  await page.clock.install({ time: new Date(2026, 11, 23, 18) });
+  await page.addInitScript(`(() => {
+    const set = (id, day) => ({ id, at: new Date(2026, 11, day, 18).getTime(), exerciseId: 'press_banca', variantId: 'medio', kg: 60, unit: 'total', reps: 8 });
+    // Cuaderno anterior a los retos: sin «reviews».
+    if (!localStorage.getItem('mygym:cuaderno')) localStorage.setItem('mygym:cuaderno', JSON.stringify({ version: 1, exercises: [], sets: [set('a', 21), set('b', 22)] }));
+  })()`);
+  await page.goto('/#/e/press_banca');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  // 20 segundos mirando la estación cuentan como repaso de la técnica.
+  await page.clock.runFor(21_000);
+  await expect.poll(() => page.evaluate(`JSON.parse(localStorage.getItem('mygym:cuaderno')).reviews?.map((r) => r.stationId)`)).toEqual(['press_banca']);
+  await page.getByRole('button', { name: 'Apuntar serie' }).first().click();
+  const d = dialog(page);
+  await d.getByRole('button', { name: 'Apuntar serie' }).click();
+  await expect(d.getByText('Reto completado: Entrena 3 días')).toBeVisible();
+  await d.getByRole('button', { name: 'Retos' }).click();
+  await expect(d.getByRole('listitem').filter({ hasText: 'Entrena 3 días' })).toContainText('+40 ganadas');
+  await expect(d.getByRole('listitem').filter({ hasText: 'Entrena 10 días' })).toContainText('3 de 10');
+  // 3 días × (50 + 10) + 10 del repaso.
+  await expect(d.getByText('190 / 300 XP')).toBeVisible();
+  await d.getByRole('button', { name: 'Ocultar retos y recompensas' }).click();
+  await expect(d.getByRole('button', { name: 'Retos', exact: true })).toHaveCount(0);
+  await d.getByRole('button', { name: 'Mostrar retos y recompensas' }).click();
+  await expect(d.getByRole('button', { name: 'Retos', exact: true })).toBeVisible();
+});
+
 test.describe('sin conexión', () => {
   test.use({ serviceWorkers: 'allow' });
   test('la app abre, muestra la técnica y apunta en modo avión', async ({ page, context }) => {

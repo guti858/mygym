@@ -1,11 +1,12 @@
 import { create } from 'zustand';
-import { emptyLogbook, exportLogbook, mergeLogbooks, readLogbook, type CustomExercise, type Logbook, type SetEntry } from './model';
+import { dayKey, emptyLogbook, exportLogbook, mergeLogbooks, readLogbook, type CustomExercise, type Logbook, type SetEntry } from './model';
 
 export const LOGBOOK_KEY = 'mygym:cuaderno';
+const REWARDS_KEY = 'mygym:recompensas';
 const REST_KEY = 'mygym:descanso';
 export const REST_DEFAULT_SEC = 90;
 
-export type LogTab = 'apuntar' | 'historial' | 'progreso';
+export type LogTab = 'apuntar' | 'historial' | 'progreso' | 'retos';
 
 export interface LogbookState {
   book: Logbook;
@@ -23,6 +24,8 @@ export interface LogbookState {
   /** Descanso en curso: cuándo acaba (ms) y duración elegida (s). */
   restEndsAt: number | null;
   restSec: number;
+  /** Retos y recompensas a la vista (se pueden ocultar; se siguen calculando igual). */
+  showRewards: boolean;
 
   show(tab: LogTab, exercise?: { exerciseId: string; variantId?: string }): void;
   close(): void;
@@ -34,6 +37,8 @@ export interface LogbookState {
   saveExercise(data: Omit<CustomExercise, 'id'>, id?: string): string;
   removeExercise(id: string): void;
   importText(raw: string): { added: number; dropped: number } | null;
+  addReview(stationId: string): void;
+  setRewards(show: boolean): void;
   setRest(sec: number): void;
   stopRest(): void;
 }
@@ -81,6 +86,14 @@ function loadRest(): Pick<LogbookState, 'restEndsAt' | 'restSec'> {
   }
 }
 
+function loadShowRewards(): boolean {
+  try {
+    return storage()?.getItem(REWARDS_KEY) !== 'ocultas';
+  } catch {
+    return true;
+  }
+}
+
 export const useLogbook = create<LogbookState>((set, get) => {
   /** Cambia el cuaderno y lo guarda en el momento (sin esperar a cerrar nada). */
   const write = (change: (book: Logbook) => Logbook, extra: Partial<LogbookState> = {}) => {
@@ -114,6 +127,7 @@ export const useLogbook = create<LogbookState>((set, get) => {
     editing: null,
     removed: null,
     ...loadRest(),
+    showRewards: loadShowRewards(),
 
     show(tab, exercise) {
       set({ open: tab, editing: null, removed: null, ...(exercise ? { exerciseId: exercise.exerciseId, variantId: exercise.variantId } : {}) });
@@ -154,6 +168,20 @@ export const useLogbook = create<LogbookState>((set, get) => {
         return m.book;
       });
       return { added, dropped: read.dropped };
+    },
+    addReview(stationId) {
+      const at = Date.now();
+      const id = `${dayKey(at)}|${stationId}`;
+      if (get().book.reviews.some((r) => r.id === id)) return;
+      write((b) => ({ ...b, reviews: [...b.reviews.filter((r) => r.id !== id), { id, at, stationId }] }));
+    },
+    setRewards(show) {
+      set({ showRewards: show, ...(!show && get().open === 'retos' ? { open: 'historial' as const } : {}) });
+      try {
+        storage()?.setItem(REWARDS_KEY, show ? 'visibles' : 'ocultas');
+      } catch {
+        /* la preferencia vale hasta cerrar */
+      }
     },
     setRest: (sec) => {
       const next = Math.min(600, Math.max(15, sec));

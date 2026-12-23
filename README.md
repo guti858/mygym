@@ -23,6 +23,7 @@ Gimnasio isométrico en el navegador donde cada máquina es una **estación** co
 | R1 · Movimiento sin tirones, sala completa en el encuadre y estación nítida | ✅ hoja de ruta actual en [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md) |
 | R2 · **Cuaderno**: apuntar series, última vez, descanso, ejercicios propios, copia de seguridad y uso **sin conexión** | ✅ pendiente de probar en un móvil real |
 | R3 · **Progreso**: series semanales por grupo muscular sobre el mapa corporal, evolución por ejercicio y récords | ✅ |
+| R4 · **Retos**: experiencia, nivel, monedas, racha semanal y retos de la semana y del mes | ✅ las monedas se gastarán en R5 |
 
 Hoja de ruta: [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md). Plan original: [`docs/PLAN.md`](docs/PLAN.md).
 
@@ -54,6 +55,8 @@ npm run env:layout   # planta del gimnasio para el script de Blender que genera 
 *Apuntar serie* abre el formulario con la máquina que estás viendo y los valores de la última vez; apuntar inicia el descanso. En la barra el peso incluye la barra; en la prensa y las palancas se apuntan solo los discos; en las mancuernas, el peso de cada una. *Cuaderno* muestra el historial: toca una serie para corregirla o borrarla.
 
 *Progreso* resume cada semana (de lunes a domingo): una serie cuenta en cada grupo muscular cuyo motor principal trabaja, y aparte como apoyo si solo ayuda. Debajo, la mejor serie y las repeticiones de cada sesión del ejercicio elegido. El récord es la serie con más peso y, a igual peso, con más repeticiones.
+
+*Retos* muestra el nivel, las monedas y los retos de la semana y del mes. Se premia entrenar, apuntar y repasar la técnica (20 segundos mirando una máquina), nunca el peso ni las repeticiones. Todo se calcula a partir del cuaderno (`src/logbook/rewards.ts`), así que borrar una serie también puede quitar lo que dio. Se puede ocultar.
 
 Los datos se guardan solo en el dispositivo (`localStorage`, clave `mygym:cuaderno`). *Exportar* descarga una copia en JSON e *Importar* añade lo que falte sin borrar nada.
 

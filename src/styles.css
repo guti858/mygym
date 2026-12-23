@@ -2472,6 +2472,90 @@ input[type='range'] {
   text-align: left;
 }
 
+.log-won {
+  display: block;
+}
+
+/* ───────────── Retos y recompensas ───────────── */
+.rw-top,
+.rw-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rw-list h3 {
+  font-size: 17px;
+}
+.rw-level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.rw-level strong {
+  font-size: 22px;
+}
+.rw-level .rw-bar {
+  grid-column: 1 / -1;
+  height: 12px;
+}
+.rw-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rw-bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.rw-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.rw-list ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rw-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.rw-list__title {
+  font-weight: 600;
+}
+.rw-list__coins,
+.rw-list__n {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+.rw-list .fine {
+  grid-column: 1 / -1;
+}
+.rw-list .is-complete .rw-list__title,
+.rw-list .is-complete .rw-list__coins {
+  color: var(--ok);
+}
+.rw-list .is-complete .rw-bar i {
+  background: var(--ok);
+}
+.rw-rules {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+}
+
 /* ───────────── Responsive ───────────── */
 @media (max-width: 1360px) {
   .station {

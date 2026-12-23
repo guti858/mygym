@@ -2,6 +2,7 @@ import { Player, type PlayerRef } from '@remotion/player';
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { computeSegments } from '../engine/anthropometry';
 import { evaluateFrame, findVariant, startAtOf } from '../engine/evaluate';
+import { useReview } from '../logbook/useReview';
 import { COMP_H, COMP_W, FPS, canvasDpr, type StationCompProps } from '../remotion/props';
 import { StationComposition, clampElevation } from '../remotion/StationComposition';
 import { durationInFrames, frameState, stationTimeline } from '../remotion/timing';
@@ -279,6 +280,7 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
   const mod = getModule(id)!;
   const app = useApp();
   const st = settingsFor(app, id);
+  useReview(id, active);
   const playerRef = useRef<PlayerRef | null>(null);
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)');
   // Entrada desde el plano del gimnasio: la cámara arranca mirando la máquina desde el mismo lado y,
