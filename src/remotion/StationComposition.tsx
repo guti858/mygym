@@ -23,7 +23,7 @@ import { XRay } from '../scene/XRay';
 import { gaugeArcs, type GaugeArc } from '../scene/gauges';
 import { AMBIENT_LIGHT, PALETTES, withAmbient, withFloorTint } from '../scene/palette';
 import type { StationCompProps } from './props';
-import { activationFor } from './timing';
+import { activationAt } from './timing';
 import { useStationFrame } from './useStation';
 import { deg } from '../ui/format';
 
@@ -188,7 +188,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: palette.bg, fontFamily: props.theme === 'terminal' ? MONO : SANS }}>
-      <ThreeCanvas width={width} height={height} dpr={1} orthographic shadows frameloop="demand" gl={{ preserveDrawingBuffer: true, antialias: true }} onCreated={tuneRenderer}>
+      <ThreeCanvas width={width} height={height} dpr={props.dpr ?? 1} orthographic shadows frameloop="demand" gl={{ preserveDrawingBuffer: true, antialias: true }} onCreated={tuneRenderer}>
         <color attach="background" args={[palette.bg]} />
         <CameraRig spec={cam} />
         {/* Con la sala horneada, las sombras caen de las luminarias del techo (no giran con la cámara). */}
@@ -223,7 +223,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
             palette={palette}
             statuses={statuses}
             muscles={variant.muscles}
-            activation={activationFor(state.kind)}
+            activation={activationAt(frame, fps, timeline, state)}
             showMuscles={props.showMuscles}
             pulse={frame * 0.35}
           />

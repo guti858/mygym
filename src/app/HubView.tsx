@@ -2,7 +2,7 @@ import { Player, type PlayerRef } from '@remotion/player';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DEG } from '../engine/math';
 import { MUSCLES, type MuscleId } from '../content/muscles';
-import { FPS, type HubCompProps } from '../remotion/props';
+import { FPS, type HubCompProps, HUB_LOOP_SEC, canvasDpr } from '../remotion/props';
 import { HubComposition } from '../remotion/HubComposition';
 import { project } from '../scene/camera';
 import { HUB_PLAN_ELEVATION, centerOn, clampPan, focusView, hubCamera, hubMargins, labelLevel, neighbor, panBy, zoomAt, type HubView as HubCam } from '../scene/hubCamera';
@@ -220,7 +220,7 @@ export function HubView({ active }: { active: boolean }) {
     const ro = new ResizeObserver(([e]) => {
       const w = e?.contentRect.width ?? 0;
       if (!w) return;
-      setDpr(Math.min(2, Math.max(1, Math.round(((w * (window.devicePixelRatio || 1)) / compW) * 4) / 4)));
+      setDpr(canvasDpr(w, compW, window.devicePixelRatio));
       setBarSize(w >= 640 ? 'wide' : w >= 420 ? 'narrow' : 'tiny');
     });
     ro.observe(el);
@@ -532,7 +532,7 @@ export function HubView({ active }: { active: boolean }) {
               ref={playerRef}
               component={HubComposition}
               inputProps={props}
-              durationInFrames={8 * FPS}
+              durationInFrames={HUB_LOOP_SEC * FPS}
               compositionWidth={compW}
               compositionHeight={compH}
               fps={FPS}

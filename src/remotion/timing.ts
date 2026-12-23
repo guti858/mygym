@@ -1,4 +1,4 @@
-import { Easing, interpolate } from 'remotion';
+import { interpolate } from 'remotion';
 import { buildTimeline, type PhaseKind, type Segment, type Tempo, type Timeline } from '../engine/timeline';
 import { SETUP_SEC } from './props';
 
@@ -31,6 +31,12 @@ export interface FrameState {
   endFrame: number;
 }
 
+/**
+ * Curva de mínima sacudida: velocidad y aceleración cero en los extremos y sin saltos de aceleración
+ * en medio. Es la forma de los movimientos humanos punto a punto (punta de 1,9 veces la media).
+ */
+export const minimumJerk = (u: number) => u * u * u * (10 - 15 * u + 6 * u * u);
+
 /** Estado de la serie en un fotograma: la animación la conduce el fotograma de Remotion. */
 export function frameState(frame: number, fps: number, tl: Timeline): FrameState {
   const segs = tl.segments;
@@ -46,7 +52,7 @@ export function frameState(frame: number, fps: number, tl: Timeline): FrameState
   const endFrame = Math.max(startFrame + 1, Math.round(segment.end * fps));
   const u = interpolate(frame, [startFrame, endFrame], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const p = interpolate(frame, [startFrame, endFrame], [segment.pFrom, segment.pTo], {
-    easing: Easing.inOut(Easing.cubic),
+    easing: minimumJerk,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -54,7 +60,7 @@ export function frameState(frame: number, fps: number, tl: Timeline): FrameState
 }
 
 /** Intensidad de activación muscular por fase (para el brillo de las carcasas). */
-export function activationFor(kind: PhaseKind): number {
+function phaseActivation(kind: PhaseKind): number {
   switch (kind) {
     case 'concentrica':
       return 1;
@@ -67,4 +73,29 @@ export function activationFor(kind: PhaseKind): number {
     case 'preparacion':
       return 0.2;
   }
+}
+
+/** Transición de la activación al cambiar de fase (s). */
+const ACTIVATION_BLEND_SEC = 0.2;
+
+/** Activación en un fotograma: la de la fase, alcanzada de forma gradual desde la de la fase anterior. */
+export function activationAt(frame: number, fps: number, tl: Timeline, state: FrameState): number {
+  const to = phaseActivation(state.kind);
+  const prev = tl.segments[state.index - 1];
+  if (!prev) return to;
+  const frames = Math.min(ACTIVATION_BLEND_SEC * fps, state.endFrame - state.startFrame);
+  const u = Math.min(1, Math.max(0, (frame - state.startFrame) / frames));
+  const from = phaseActivation(prev.kind);
+  return from + (to - from) * minimumJerk(u);
+}
+
+/** Periodos de una repetición en el plano (s): todos caben un número entero de veces en HUB_LOOP_SEC. */
+const HUB_PERIODS = [4, 4.8, 6] as const;
+
+/** Progreso del avatar n.º `index` del plano: cada uno a su ritmo y con su desfase (no van a la vez). */
+export function hubProgress(index: number, t: number): number {
+  const period = HUB_PERIODS[index % HUB_PERIODS.length]!;
+  // Razón áurea: fases repartidas sin repetirse.
+  const phase = (index * 0.618034) % 1;
+  return 0.5 - 0.5 * Math.cos(2 * Math.PI * (t / period + phase));
 }

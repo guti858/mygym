@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { boxCorners, fitCamera, type CameraSpec, type Margins } from './camera';
-import { HUB_FLOOR } from './layout';
+import { HUB_FLOOR, HUB_HEIGHT } from './layout';
 
 /**
  * Cámara del plano del gimnasio: giro, inclinación, zoom y desplazamiento sobre el suelo.
@@ -34,7 +34,8 @@ export function hubMargins(embedded = false): Margins {
   return { top: 0.06, bottom: embedded ? 0.1 : 0.02, side: 0.02 };
 }
 
-const FLOOR_BOX = boxCorners([-HUB_FLOOR[0] / 2, 0, -HUB_FLOOR[1] / 2], [HUB_FLOOR[0] / 2, 1.2, HUB_FLOOR[1] / 2]);
+/** Suelo y paredes: la sala entera cabe en el encuadre, también la esquina superior del fondo. */
+const ROOM_BOX = boxCorners([-HUB_FLOOR[0] / 2, 0, -HUB_FLOOR[1] / 2], [HUB_FLOOR[0] / 2, HUB_HEIGHT, HUB_FLOOR[1] / 2]);
 
 interface Size {
   width: number;
@@ -43,7 +44,7 @@ interface Size {
 
 /** El gimnasio entero visto con este azimut y elevación (zoom 1, sin desplazar). */
 function baseCamera(azimuth: number, elevation: number, size: Size, margins: Margins): CameraSpec {
-  return fitCamera({ azimuth, elevation, points: FLOOR_BOX, width: size.width, height: size.height, margins });
+  return fitCamera({ azimuth, elevation, points: ROOM_BOX, width: size.width, height: size.height, margins });
 }
 
 export function hubCamera(view: HubView, size: Size, margins: Margins = hubMargins()): CameraSpec {

@@ -23,6 +23,7 @@ import { CATALOG, ZONE_LABEL, type CatalogEntry, type Zone } from '../stations/c
 import { hubCorners, hubFootprint, hubLabelY, hubPoint } from '../stations/hubPlacement';
 import { getModule } from '../stations/modules';
 import type { HubCompProps } from './props';
+import { hubProgress } from './timing';
 import { MONO, SANS } from './StationComposition';
 
 const FLOOR = HUB_FLOOR;
@@ -56,7 +57,7 @@ const ActiveStation = memo(function ActiveStation({ entry, t, theme, anthro }: {
   const palette = PALETTES[theme];
   const seg = useMemo(() => computeSegments(anthro), [anthro]);
   const variant = mod.content.variants[0]!;
-  const p = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 4);
+  const p = hubProgress(CATALOG.indexOf(entry), t);
   const r = evaluateFrame(mod.logic, mod.content, {
     anthro,
     seg,

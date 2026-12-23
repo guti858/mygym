@@ -2,7 +2,7 @@ import { Player, type PlayerRef } from '@remotion/player';
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { computeSegments } from '../engine/anthropometry';
 import { evaluateFrame, findVariant, startAtOf } from '../engine/evaluate';
-import { COMP_H, COMP_W, FPS, type StationCompProps } from '../remotion/props';
+import { COMP_H, COMP_W, FPS, canvasDpr, type StationCompProps } from '../remotion/props';
 import { StationComposition, clampElevation } from '../remotion/StationComposition';
 import { durationInFrames, frameState, stationTimeline } from '../remotion/timing';
 import { useStationFrame } from '../remotion/useStation';
@@ -58,12 +58,15 @@ const Stage = memo(function Stage({
   // Rótulos a escala del tamaño real del reproductor: legibles aunque el vídeo se muestre pequeño.
   const stageRef = useRef<HTMLDivElement>(null);
   const [uiScale, setUiScale] = useState(props.uiScale);
+  const [dpr, setDpr] = useState(1);
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const w = entry?.contentRect.width ?? 0;
-      if (w > 0) setUiScale(Math.round(Math.min(2.2, Math.max(1, 900 / w)) * 20) / 20);
+      if (!w) return;
+      setDpr(canvasDpr(w, COMP_W, window.devicePixelRatio));
+      setUiScale(Math.round(Math.min(2.2, Math.max(1, 900 / w)) * 20) / 20);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -78,7 +81,7 @@ const Stage = memo(function Stage({
     p.addEventListener('fullscreenchange', on);
     return () => p.removeEventListener('fullscreenchange', on);
   }, [playerRef]);
-  const inputProps = useMemo(() => ({ ...props, uiScale: fullscreen ? 1 : uiScale, cam, embedded: !fullscreen }), [props, uiScale, cam, fullscreen]);
+  const inputProps = useMemo(() => ({ ...props, uiScale: fullscreen ? 1 : uiScale, cam, embedded: !fullscreen, dpr: fullscreen ? canvasDpr(Math.min(window.innerWidth, (window.innerHeight * COMP_W) / COMP_H), COMP_W, window.devicePixelRatio) : dpr }), [props, uiScale, cam, fullscreen, dpr]);
   return (
     <div
       ref={stageRef}
