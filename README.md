@@ -20,8 +20,10 @@ Gimnasio isométrico en el navegador donde cada máquina es una **estación** co
 | **Modelo anatómico propio** (hombre y mujer): músculos a la vista bajo una piel envolvente, generado por código | ✅ ver [`docs/MODELO_ANATOMICO.md`](docs/MODELO_ANATOMICO.md) |
 | Gimnasio v2: **navegación** (zoom, desplazamiento, planta, inclinación, teclado), **elegir y abrir** una máquina (tarjeta y acercamiento real de la cámara) y **escenario** con la marca en las cuatro paredes y el suelo, ventanales con exterior y estores, y espejos con reflejo horneado | ✅ fases F1–F3 del acta [`docs/CONSEJO_GIMNASIO_3D.md`](docs/CONSEJO_GIMNASIO_3D.md) |
 | Gimnasio v3: **planta** de 17,5 × 12,5 m con pasillos de 1,45 m, cardio, recepción y estiramientos, **recorrido docente** numerado (1 cardio → 6 zona libre) y guiado, **mini-mapa**, **ambiente** día/tarde/noche, sala de estación con el color de su zona y **reflejo vivo** opcional en los espejos | ✅ fases F4–F5 del acta |
+| R1 · Movimiento sin tirones, sala completa en el encuadre y estación nítida | ✅ hoja de ruta actual en [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md) |
+| R2 · **Cuaderno**: apuntar series, última vez, descanso, ejercicios propios, copia de seguridad y uso **sin conexión** | ✅ pendiente de probar en un móvil real |
 
-Plan completo: [`docs/PLAN.md`](docs/PLAN.md).
+Hoja de ruta: [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md). Plan original: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Ver la app sin instalar nada
 
@@ -45,6 +47,14 @@ npm run anatomy:measure -- M   # perímetros de la piel frente a medias antropom
 npm run anatomy:bodymap  # regenera los trazados SVG del mapa muscular desde el modelo anatómico
 npm run env:layout   # planta del gimnasio para el script de Blender que genera las salas
 ```
+
+### Cuaderno e instalación en el móvil
+
+*Apuntar serie* abre el formulario con la máquina que estás viendo y los valores de la última vez; apuntar inicia el descanso. En la barra el peso incluye la barra; en la prensa y las palancas se apuntan solo los discos; en las mancuernas, el peso de cada una. *Cuaderno* muestra el historial: toca una serie para corregirla o borrarla.
+
+Los datos se guardan solo en el dispositivo (`localStorage`, clave `mygym:cuaderno`). *Exportar* descarga una copia en JSON e *Importar* añade lo que falte sin borrar nada.
+
+Para usarla sin conexión, ábrela una vez con red y elige *Añadir a pantalla de inicio*. En iPhone, instálala **antes** de empezar a apuntar: la app instalada y Safari no comparten datos.
 
 ### Exportar un vídeo de la técnica
 
@@ -77,6 +87,7 @@ src/
                  rayos X de la máquina; env/: salas generadas con Blender (luz horneada)
   remotion/      composiciones (estación y gimnasio): el fotograma determina fase y pose
   app/, ui/      vistas, paneles, consola, mapa muscular SVG (proyección del modelo anatómico)
+  logbook/       cuaderno de series: modelo puro, guardado local y copia de seguridad
   state/         estado global (zustand), URL compartible, comandos
 ```
 

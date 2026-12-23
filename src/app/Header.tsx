@@ -1,5 +1,6 @@
 import type { ThemeId } from '../scene/palette';
 import { catalogEntry } from '../stations/catalog';
+import { useLogbook } from '../logbook/store';
 import { useApp } from '../state/store';
 
 const THEMES: Array<[ThemeId, string]> = [
@@ -52,6 +53,9 @@ export function Header() {
             );
           })}
         </div>
+        <button className="ghost-btn topbar__log" onClick={() => useLogbook.getState().show('historial')}>
+          Cuaderno
+        </button>
         <button className="console-btn" onClick={() => app.set({ consoleOpen: !app.consoleOpen })} aria-expanded={app.consoleOpen}>
           <span className="mono">&gt;_</span> Consola <kbd>:</kbd>
         </button>

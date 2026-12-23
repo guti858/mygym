@@ -10,6 +10,7 @@ import { gaugeArcs } from '../scene/gauges';
 import { getModule, type StationModule } from '../stations/modules';
 import { bridge } from '../state/bridge';
 import { settingsFor, useApp, useFrame, type StationSettings } from '../state/store';
+import { openLog } from '../ui/LogBar';
 import { MachinePanel } from '../ui/panels/MachinePanel';
 import { MusclesPanel } from '../ui/panels/MusclesPanel';
 import { SettingsPanel } from '../ui/panels/SettingsPanel';
@@ -413,6 +414,9 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
           <p className="station__summary" title={mod.content.summary}>
             {mod.content.summary}
           </p>
+          <button className="log-save log-save--title" onClick={openLog}>
+            Apuntar serie
+          </button>
           <button className="icon-btn info-btn" onClick={() => app.set({ infoOpen: true })} aria-label="Fuentes y avisos" title="Fuentes y avisos">
             ⓘ
           </button>

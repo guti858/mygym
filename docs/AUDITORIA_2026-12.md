@@ -1,12 +1,12 @@
 # Auditoría y propuesta de hoja de ruta (diciembre de 2026)
 
-> Estado: **propuesta**. No cambia código de la app. Los arreglos marcados «probado» se han ensayado en una copia aparte.
+> Estado: hoja de ruta **aprobada**. R1 y R2, hechas; R2 está pendiente de probarse en un móvil real. Las secciones 2 a 4 describen la app antes de R1.
 
 ## 1. Conclusión
 
 **Qué es MyGym:** una herramienta para usar *durante* el entrenamiento. Consultas la técnica de la máquina, apuntas la serie y ves tu progreso. Encima lleva una capa ligera de videojuego: experiencia, monedas y retos que sirven para personalizar tu gimnasio. No es un juego ni un curso.
 
-La consulta ya existe y es sólida. **Lo que falta es apuntar series**, y de ahí salen el seguimiento, los retos y las recompensas. Por eso el registro pasa a ser lo primero, después de unos arreglos rápidos de movimiento.
+La consulta ya existe y es sólida. Lo que faltaba era **apuntar series** (R2), y de ahí salen el seguimiento, los retos y las recompensas. Por eso el registro pasa a ser lo primero, después de unos arreglos rápidos de movimiento.
 
 ## 2. Estado comprobado
 
@@ -121,8 +121,8 @@ Sustituye a la numeración anterior de `PLAN.md`, `CONSEJO_GIMNASIO_3D.md` y `JU
 
 | Fase | Contenido | Terminada cuando | Tamaño |
 |---|---|---|---|
-| **R1 · Arreglos rápidos** | Movimiento A1–A4, encuadre E1, nitidez E2 | Un test limita los saltos de aceleración en las 40 modalidades; la sala entra completa en los cuatro giros | Pequeño |
-| **R2 · Cuaderno** | Apuntar series, última vez, descanso, ejercicios propios, corregir y borrar, exportar e importar, uso sin conexión | Se registra un entrenamiento completo en el móvil y en modo avión; repetir una serie cuesta dos toques | Grande |
+| ✅ **R1 · Arreglos rápidos** | Movimiento A1–A4, encuadre E1, nitidez E2 | Un test limita los saltos de aceleración en las 40 modalidades; la sala entra completa en los cuatro giros | Pequeño |
+| ✅ **R2 · Cuaderno** | Apuntar series, última vez, descanso, ejercicios propios, corregir y borrar, exportar e importar, uso sin conexión | Se registra un entrenamiento completo en el móvil y en modo avión; repetir una serie cuesta dos toques | Grande |
 | **R3 · Progreso** | Historial, evolución por máquina, series semanales por grupo muscular sobre el mapa corporal, récords | Cada gráfica cuadra con las series apuntadas | Medio |
 | **R4 · Retos y recompensas** | Experiencia, nivel, monedas, retos semanales y mensuales | Se cumplen las reglas de 5.3, con tests | Medio |
 | **R5 · Mi gimnasio** | Rendimiento E3, escenario E4–E7 y tienda de acabados | Se cumple el objetivo de E3; los acabados se ven bien en los tres temas | Grande |
@@ -136,5 +136,6 @@ Sustituye a la numeración anterior de `PLAN.md`, `CONSEJO_GIMNASIO_3D.md` y `JU
 
 ## 7. Decisiones pendientes
 
-1. **¿Solo para ti o para más gente?** Para uso propio basta con guardar en el dispositivo. Si lo van a usar otras personas, la copia en la nube debería adelantarse a R4.
-2. **¿Debe la carga cambiar el ritmo del movimiento (A7)?** El plan original dice que la carga no altera la técnica ideal.
+1. **¿Debe la carga cambiar el ritmo del movimiento (A7)?** El plan original dice que la carga no altera la técnica ideal.
+
+**Decidido:** de momento la app es para uso propio, con los datos en el dispositivo. Abrirla a más gente se valorará según resulte.
