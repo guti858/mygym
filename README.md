@@ -20,13 +20,13 @@ Gimnasio isométrico en el navegador donde cada máquina es una **estación** co
 | **Modelo anatómico propio** (hombre y mujer): músculos a la vista bajo una piel envolvente, generado por código | ✅ ver [`docs/MODELO_ANATOMICO.md`](docs/MODELO_ANATOMICO.md) |
 | Gimnasio v2: **navegación** (zoom, desplazamiento, planta, inclinación, teclado), **elegir y abrir** una máquina (tarjeta y acercamiento real de la cámara) y **escenario** con la marca en las cuatro paredes y el suelo, ventanales con exterior y estores, y espejos con reflejo horneado | ✅ fases F1–F3 del acta [`docs/CONSEJO_GIMNASIO_3D.md`](docs/CONSEJO_GIMNASIO_3D.md) |
 | Gimnasio v3: **planta** de 17,5 × 12,5 m con pasillos de 1,45 m, cardio, recepción y estiramientos, **recorrido docente** numerado (1 cardio → 6 zona libre) y guiado, **mini-mapa**, **ambiente** día/tarde/noche, sala de estación con el color de su zona y **reflejo vivo** opcional en los espejos | ✅ fases F4–F5 del acta |
-| R1 · Movimiento sin tirones, sala completa en el encuadre y estación nítida | ✅ hoja de ruta actual en [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md) |
+| R1 · Movimiento sin tirones, sala completa en el encuadre y estación nítida | ✅ |
 | R2 · **Cuaderno**: apuntar series, última vez, descanso, ejercicios propios, copia de seguridad y uso **sin conexión** | ✅ pendiente de probar en un móvil real |
 | R3 · **Progreso**: series semanales por grupo muscular sobre el mapa corporal, evolución por ejercicio y récords | ✅ |
 | R4 · **Retos**: experiencia, nivel, monedas, racha semanal y retos de la semana y del mes | ✅ |
 | R5 · **Mi gimnasio**: acabados que se compran con monedas, plano 8 veces más ligero, sombras de contacto, contraste y rótulos con guía | ✅ falta medir la fluidez en un móvil real |
 
-Hoja de ruta: [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md). Plan original: [`docs/PLAN.md`](docs/PLAN.md).
+Hoja de ruta actual (V1–V4): [`docs/PLAN_VISUAL_2026-12.md`](docs/PLAN_VISUAL_2026-12.md). Fases R1–R5, ya hechas: [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md). Plan original: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Ver la app sin instalar nada
 

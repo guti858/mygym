@@ -128,7 +128,7 @@ Sustituye a la numeración anterior de `PLAN.md`, `CONSEJO_GIMNASIO_3D.md` y `JU
 | ✅ **R3 · Progreso** | Historial, evolución por máquina, series semanales por grupo muscular sobre el mapa corporal, récords | Cada gráfica cuadra con las series apuntadas | Medio |
 | ✅ **R4 · Retos y recompensas** | Experiencia, nivel, monedas, retos semanales y mensuales | Se cumplen las reglas de 5.3, con tests | Medio |
 | ✅ **R5 · Mi gimnasio** | Rendimiento E3, escenario E4–E7 y tienda de acabados | Se cumple el objetivo de E3; los acabados se ven bien en los tres temas | Grande |
-| **R6 · Pulido** | Avatar vivo A5–A7, «Caza el error», decoración y modelos de máquina, copia en la nube si hace falta | Según lo que se use de verdad | Abierto |
+| **R6** | Sustituida por las fases V1–V4 de [PLAN_VISUAL_2026-12.md](PLAN_VISUAL_2026-12.md), tras la primera prueba real | | |
 
 **Por qué el escenario baja a R5:** es donde la personalización le da sentido. Las mejoras de contraste (E5) y los acabados tocan los mismos colores, así que conviene hacerlos juntos.
 
