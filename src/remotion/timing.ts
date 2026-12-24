@@ -89,6 +89,16 @@ export function activationAt(frame: number, fps: number, tl: Timeline, state: Fr
   return from + (to - from) * minimumJerk(u);
 }
 
+/**
+ * Aire en los pulmones (0 vacíos, 1 llenos), acompasado con el esfuerzo: se coge en la fase excéntrica
+ * y se suelta en la concéntrica. En la preparación, una respiración completa.
+ */
+export function breathAt(state: FrameState): number {
+  const air = 1 - state.p;
+  if (state.kind !== 'preparacion') return air;
+  return air + (1 - 2 * air) * Math.sin(Math.PI * state.u) ** 2;
+}
+
 /** Periodos de una repetición en el plano (s): todos caben un número entero de veces en HUB_LOOP_SEC. */
 const HUB_PERIODS = [4, 4.8, 6] as const;
 

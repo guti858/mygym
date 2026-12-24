@@ -166,8 +166,15 @@ async function buildSex(sex: Sex) {
   for (let i = 0; i < veil.length; i++) veil[i] = smoothstep(c7y + 0.028 * H, c7y + 0.05 * H, skin.P[i * 3 + 1]!);
   const skinW = computeWeights(sk, anc, skin.P, skin.T, { sigma: 0.011, both: true });
   add('Piel', 'piel', 'skin', false, skin, veil, skinW);
+  // Respiración: la parte de la camiseta que se adelanta (pecho y, algo más, vientre).
+  const breath = (P: Float32Array) =>
+    Float32Array.from({ length: P.length / 3 }, (_, i) => {
+      const [x, y, z] = [Math.abs(P[i * 3]!), P[i * 3 + 1]!, P[i * 3 + 2]!];
+      const up = smoothstep(L.hjc![1] + 0.03 * H, L.hjc![1] + 0.1 * H, y) * (1 - 0.4 * smoothstep(c7y - 0.2 * H, c7y - 0.14 * H, y)) * (1 - smoothstep(c7y - 0.12 * H, c7y - 0.04 * H, y));
+      return up * (1 - smoothstep(0.05 * H, 0.09 * H, x)) * smoothstep(-0.01 * H, 0.04 * H, z);
+    });
   for (const o of [{ name: 'Piel a la vista', group: 'tez', mesh: shown }, ...clothes]) {
-    add(o.name, o.group, 'outer', false, o.mesh, new Float32Array(o.mesh.P.length / 3), transferWeights(skin, skinW, o.mesh.P, L.hjc![1]));
+    add(o.name, o.group, 'outer', false, o.mesh, o.group === 'camiseta' ? breath(o.mesh.P) : new Float32Array(o.mesh.P.length / 3), transferWeights(skin, skinW, o.mesh.P, L.hjc![1]));
   }
   add('Guante', 'guante', 'detail', true, hand, new Float32Array(hand.P.length / 3), {
     sigma: 0.003,

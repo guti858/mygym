@@ -5,15 +5,17 @@ import { evaluateFrame, findVariant, startAtOf } from '../engine/evaluate';
 import { equipped } from '../gym/shop';
 import { useLogbook } from '../logbook/store';
 import { useReview } from '../logbook/useReview';
-import { COMP_H, COMP_W, FPS, canvasDpr, type StationCompProps } from '../remotion/props';
+import { COMP_H, COMP_W, APP_FPS, canvasDpr, type StationCompProps } from '../remotion/props';
 import { StationComposition, clampElevation } from '../remotion/StationComposition';
 import { durationInFrames, frameState, stationTimeline } from '../remotion/timing';
 import { useStationFrame } from '../remotion/useStation';
+import { gaugeStatus, jointStatuses } from '../scene/Avatar';
 import { gaugeArcs } from '../scene/gauges';
 import { getModule, type StationModule } from '../stations/modules';
 import { bridge } from '../state/bridge';
 import { settingsFor, useApp, useFrame, type StationSettings } from '../state/store';
 import { openLog } from '../ui/LogBar';
+import { FpsMeter } from '../ui/FpsMeter';
 import { MachinePanel } from '../ui/panels/MachinePanel';
 import { MusclesPanel } from '../ui/panels/MusclesPanel';
 import { SettingsPanel } from '../ui/panels/SettingsPanel';
@@ -56,6 +58,7 @@ const Stage = memo(function Stage({
   onRelease: () => void;
 }) {
   const rate = useFrame((s) => s.rate);
+  const frameStep = useFrame((s) => s.frameStep);
   // Con «reducir movimiento» la serie no arranca sola y la cámara no se anima entre vistas.
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)');
   const cam = useSmoothCamera(target, reduceMotion, jumpKey);
@@ -85,7 +88,7 @@ const Stage = memo(function Stage({
     p.addEventListener('fullscreenchange', on);
     return () => p.removeEventListener('fullscreenchange', on);
   }, [playerRef]);
-  const inputProps = useMemo(() => ({ ...props, uiScale: fullscreen ? 1 : uiScale, cam, embedded: !fullscreen, dpr: fullscreen ? canvasDpr(Math.min(window.innerWidth, (window.innerHeight * COMP_W) / COMP_H), COMP_W, window.devicePixelRatio) : dpr }), [props, uiScale, cam, fullscreen, dpr]);
+  const inputProps = useMemo(() => ({ ...props, frameStep, uiScale: fullscreen ? 1 : uiScale, cam, embedded: !fullscreen, dpr: fullscreen ? canvasDpr(Math.min(window.innerWidth, (window.innerHeight * COMP_W) / COMP_H), COMP_W, window.devicePixelRatio) : dpr }), [props, frameStep, uiScale, cam, fullscreen, dpr]);
   return (
     <div
       ref={stageRef}
@@ -139,10 +142,12 @@ const Stage = memo(function Stage({
         durationInFrames={duration}
         compositionWidth={COMP_W}
         compositionHeight={COMP_H}
-        fps={FPS}
+        fps={APP_FPS}
         loop
         autoPlay={!reduceMotion}
         controls={false}
+        // No hay sonido: sin esto espera al primer toque para arrancar (el navegador bloquea el audio).
+        initiallyMuted
         clickToPlay={false}
         doubleClickToFullscreen
         playbackRate={rate}
@@ -159,9 +164,9 @@ function LivePanels({ mod, st, props, playerRef }: { mod: StationModule; st: Sta
   const wide = useMedia(WIDE);
   const [tab, setTab] = useState<Tab>('tecnica');
   const tabsId = useId();
-  const { variant, timeline, state, result } = useStationFrame(props, frame, FPS);
+  const { variant, timeline, state, result } = useStationFrame(props, frame, APP_FPS);
   bridge.current = { result: result as never, state, timeline };
-  bridge.fps = FPS;
+  bridge.fps = APP_FPS;
 
   // Máximo de momento a lo largo del movimiento, para escalar las barras.
   const anthro = props.anthro;
@@ -175,7 +180,14 @@ function LivePanels({ mod, st, props, playerRef }: { mod: StationModule; st: Sta
     return max;
   }, [mod, anthro, st.variantId, st.errorId, st.loadKg]);
   // Número de la insignia de cada métrica en la escena: las filas de Técnica hacen de leyenda.
-  const numbers = showGauges ? new Map(gaugeArcs(result.body, result.metrics, mod.content.keyMetrics).map((a, i) => [a.metric as string, i + 1])) : null;
+  // Sin la capa de ángulos, solo las que avisan de algo.
+  const alerts = jointStatuses(result.evaluations);
+  const numbers = new Map(
+    gaugeArcs(result.body, result.metrics, mod.content.keyMetrics)
+      .map((a, i) => ({ ...a, n: i + 1 }))
+      .filter((a) => showGauges || (gaugeStatus(alerts, a) ?? 'ok') !== 'ok')
+      .map((a) => [a.metric as string, a.n]),
+  );
 
   const panels: Record<Tab, React.ReactNode> = {
     ajustes: <SettingsPanel mod={mod} st={st} />,
@@ -186,7 +198,7 @@ function LivePanels({ mod, st, props, playerRef }: { mod: StationModule; st: Sta
         variant={variant}
         timeline={timeline}
         state={state}
-        fps={FPS}
+        fps={APP_FPS}
         evaluations={result.evaluations}
         moments={result.moments}
         momentMax={momentMax}
@@ -258,9 +270,9 @@ function LiveTimeline({ st, startAt, playerRef }: { st: StationSettings; startAt
     <div className="station__timeline">
       <Timeline
         timeline={timeline}
-        state={frameState(frame, FPS, timeline)}
+        state={frameState(frame, APP_FPS, timeline)}
         frame={frame}
-        fps={FPS}
+        fps={APP_FPS}
         player={playerRef.current}
         playing={playing}
         rate={rate}
@@ -326,17 +338,21 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
     [id, variant.id, st, app.anthro, app.showMuscles, app.showGauges, app.showOverlay, app.showReflection, app.theme, app.ambient, finishes],
   );
   const startAt = startAtOf(mod.logic, variant.id);
-  const duration = useMemo(() => durationInFrames(stationTimeline(st.tempo, st.reps, startAt), FPS), [st.tempo, st.reps, startAt]);
+  const duration = useMemo(() => durationInFrames(stationTimeline(st.tempo, st.reps, startAt), APP_FPS), [st.tempo, st.reps, startAt]);
 
   useEffect(() => {
     const p = playerRef.current;
     if (!p) return;
     bridge.player = p;
-    const onFrame = (e: { detail: { frame: number } }) => useFrame.getState().setFrame(e.detail.frame);
+    // Los paneles no necesitan los 60 fps de la escena: 15 en marcha, y el fotograma exacto en pausa.
+    const onFrame = (e: { detail: { frame: number } }) => {
+      if (Math.abs(e.detail.frame - useFrame.getState().frame) >= 4 || !p.isPlaying()) useFrame.getState().setFrame(e.detail.frame);
+    };
+    const onSeek = (e: { detail: { frame: number } }) => useFrame.getState().setFrame(e.detail.frame);
     const onPlay = () => useFrame.setState({ playing: true });
-    const onPause = () => useFrame.setState({ playing: false });
+    const onPause = () => useFrame.setState({ playing: false, frame: p.getCurrentFrame() });
     p.addEventListener('frameupdate', onFrame);
-    p.addEventListener('seeked', onFrame);
+    p.addEventListener('seeked', onSeek);
     p.addEventListener('play', onPlay);
     p.addEventListener('pause', onPause);
     // Otra estación en el mismo reproductor: la serie empieza desde el principio.
@@ -344,7 +360,7 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
     useFrame.setState({ playing: p.isPlaying(), frame: 0 });
     return () => {
       p.removeEventListener('frameupdate', onFrame);
-      p.removeEventListener('seeked', onFrame);
+      p.removeEventListener('seeked', onSeek);
       p.removeEventListener('play', onPlay);
       p.removeEventListener('pause', onPause);
       if (bridge.player === p) bridge.player = null;
@@ -432,6 +448,7 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
         <div className="scene__frame" ref={frameRef}>
           <Stage props={props} target={target} jumpKey={entering?.key ?? 0} duration={duration} playerRef={playerRef} onOrbit={orbit.onOrbit} onRelease={orbit.onRelease} />
           <BodySwitch />
+          <FpsMeter active={active} />
           <ViewBar mod={mod} st={st} size={barSize} onFullscreen={() => playerRef.current?.requestFullscreen()} />
         </div>
         <LiveTimeline st={st} startAt={startAt} playerRef={playerRef} />

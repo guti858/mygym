@@ -33,6 +33,8 @@ const FINISH: Record<string, { key: keyof ScenePalette['anatomy']; rough: number
 
 /** Abultamiento máximo (m) del vientre de un motor principal en plena contracción. */
 const BULGE = 0.0045;
+/** Lo que se adelanta el vientre al coger aire (m); el pecho, algo menos. */
+const BREATH = 0.012;
 
 interface Instance {
   group: Group;
@@ -89,6 +91,8 @@ export interface AnatomyBodyProps {
   activation: number;
   /** Músculos a la vista (piel translúcida) o cuerpo vestido. */
   showMuscles: boolean;
+  /** Aire en los pulmones, 0–1: el pecho y el vientre del cuerpo vestido se llenan. */
+  breath?: number;
   /** Sombra propia (se desactiva en el gimnasio, donde hay varios avatares pequeños). */
   castShadow?: boolean;
   /** Versión ligera (plano del gimnasio): solo el cuerpo vestido. */
@@ -105,7 +109,7 @@ export interface AnatomyBodyProps {
  * Cuerpo deformado por el rig, con dos vistas sobre los mismos huesos: vestido (una malla opaca, una
  * llamada de dibujo) o con los músculos a la vista (todo lo opaco en una malla y la piel en otra).
  */
-export function AnatomyBody({ model, body, palette, muscles, activation, showMuscles, castShadow = true, light = false, warm = false, fallback, overlay }: AnatomyBodyProps) {
+export function AnatomyBody({ model, body, palette, muscles, activation, showMuscles, breath = 0, castShadow = true, light = false, warm = false, fallback, overlay }: AnatomyBodyProps) {
   const inst = useMemo(() => createInstance(model, light), [model, light]);
   const invalidate = useThree((s) => s.invalidate);
   const ready = useWarmReveal(inst.group, warm);
@@ -149,6 +153,12 @@ export function AnatomyBody({ model, body, palette, muscles, activation, showMus
     }
     invalidate();
   }, [inst, model, palette, muscles, activation, showMuscles, invalidate]);
+
+  useLayoutEffect(() => {
+    const shirt = model.regions.indexOf('camiseta');
+    if (shirt >= 0) inst.bodyU.fx[shirt]!.setX(BREATH * breath);
+    invalidate();
+  }, [inst, model, breath, palette, muscles, activation, showMuscles, invalidate]);
 
   useLayoutEffect(
     () => () => {

@@ -4,7 +4,10 @@ import type { HubView } from '../scene/hubCamera';
 import type { Finishes } from '../gym/finishes';
 import type { Ambient, ThemeId } from '../scene/palette';
 
+/** Vídeo exportado y plano del gimnasio. */
 export const FPS = 30;
+/** Estación dentro de la app; si el dispositivo no llega, se pinta uno de cada dos (30 por segundo). */
+export const APP_FPS = 60;
 export const SETUP_SEC = 2;
 export const COMP_W = 1200;
 export const COMP_H = 900;
@@ -62,6 +65,8 @@ export type StationCompProps = {
   embedded?: boolean;
   /** Resolución del lienzo respecto a la composición (la app la ajusta a la pantalla). */
   dpr?: number;
+  /** Se pinta un fotograma de cada `frameStep` (2 en dispositivos que no llegan a 60 por segundo). */
+  frameStep?: number;
 };
 
 export type HubCompProps = {

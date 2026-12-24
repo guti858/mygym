@@ -1,6 +1,6 @@
 import { ThreeCanvas } from '@remotion/three';
 import { useAnatomy } from '../anatomy/useAnatomy';
-import { useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { Vector3, type Group } from 'three';
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { STATUS_RANK, errorMoment, evaluateFrame } from '../engine/evaluate';
@@ -8,7 +8,7 @@ import { loadShort } from '../engine/load';
 import { METRIC_INFO } from '../engine/metrics';
 import { PHASE_LABEL, tempoToString } from '../engine/timeline';
 import type { Evaluation, Status } from '../engine/types';
-import { Avatar, jointStatuses, metricJoint } from '../scene/Avatar';
+import { Avatar, gaugeStatus, jointStatuses } from '../scene/Avatar';
 import { CameraRig } from '../scene/CameraRig';
 import { fitCamera, keyLightFor, project } from '../scene/camera';
 import { Lights } from '../scene/Environment';
@@ -24,7 +24,7 @@ import { gaugeArcs, type GaugeArc } from '../scene/gauges';
 import { scenePalette } from '../gym/finishes';
 import { AMBIENT_LIGHT, withAmbient, withFloorTint, withZone } from '../scene/palette';
 import type { StationCompProps } from './props';
-import { activationAt } from './timing';
+import { activationAt, breathAt } from './timing';
 import { useStationFrame } from './useStation';
 import { deg } from '../ui/format';
 
@@ -90,13 +90,22 @@ function worstEval(evals: readonly Evaluation[]): Evaluation | undefined {
   return w && w.status !== 'ok' ? w : undefined;
 }
 
+/**
+ * Estación en un fotograma. Lo que depende del tiempo se recibe ya decidido: si el dispositivo no
+ * llega a 60 fps, `frameStep` = 2 repite el fotograma anterior y ni React ni la GPU trabajan en balde.
+ */
 export const StationComposition: React.FC<StationCompProps> = (props) => {
+  const frame = useCurrentFrame();
+  return <StationFrame {...props} frame={frame - (frame % (props.frameStep ?? 1))} />;
+};
+
+const StationFrame = memo(function StationFrame(props: StationCompProps & { frame: number }) {
   // Fuera del lienzo 3D: aquí sí llega el contexto de Remotion (espera al modelo al renderizar).
   const anatomy = useAnatomy(props.anthro.sex);
   const env = useEnvironment();
   // Si la sala llega con la estación ya a la vista, se prepara antes de sustituir a la procedural.
   const [envAtMount] = useState(() => env !== null);
-  const frame = useCurrentFrame();
+  const { frame } = props;
   const { fps, width, height } = useVideoConfig();
   const { mod, seg, variant, timeline, state, result } = useStationFrame(props, frame, fps);
   const palette = scenePalette(props.theme, props.finishes);
@@ -149,10 +158,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
   for (const side of ['L', 'R'] as const) xrayPts.push(bd.arms[side].elbow, bd.arms[side].wrist, bd.legs[side].knee, bd.legs[side].ankle);
   const roomSize: [number, number] = [Math.max(5.2, b.max[0] - b.min[0] + 2.8), Math.max(5.2, b.max[2] - b.min[2] + 2.8)];
   const statuses = jointStatuses(result.evaluations);
-  const arcStatus = (a: GaugeArc): Status | undefined => {
-    const joint = metricJoint(a.metric);
-    return statuses.get(a.side ? `${joint}.${a.side}` : joint) ?? statuses.get(joint);
-  };
+  const arcStatus = (a: GaugeArc) => gaugeStatus(statuses, a);
   // Sin la capa de ángulos solo se marcan los que avisan de algo (con su número de la tabla).
   const arcs = gaugeArcs(result.body, result.metrics, mod.content.keyMetrics)
     .map((a, i) => ({ ...a, n: i + 1 }))
@@ -164,7 +170,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
   const readable = segFrames / Math.max(1, cues.length) >= 1.2 * fps;
   const cueIdx = cues.length && readable ? Math.min(cues.length - 1, Math.floor(state.u * cues.length)) : 0;
   // Fundido solo al cambiar de fase; dentro de la fase las pautas se relevan sin dejar la caja vacía.
-  const cueOpacity = interpolate(frame, [state.startFrame, state.startFrame + 8], [0, 1], {
+  const cueOpacity = interpolate(frame, [state.startFrame, state.startFrame + 0.27 * fps], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.bezier(0.16, 1, 0.3, 1),
@@ -229,7 +235,8 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
             muscles={variant.muscles}
             activation={activationAt(frame, fps, timeline, state)}
             showMuscles={props.showMuscles}
-            pulse={frame * 0.35}
+            pulse={(frame / fps) * 10.5}
+            breath={breathAt(state)}
           />
         </group>
         {props.mirror && env && <LiveMirror link={mirrorLink} subjects={[machineRef, avatarRef]} />}
@@ -425,4 +432,4 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
       )}
     </AbsoluteFill>
   );
-};
+});

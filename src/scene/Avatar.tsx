@@ -40,7 +40,7 @@ const METRIC_JOINT: Record<MetricBase, JointKey> = {
   'foot.heelLift': 'tobillo',
 };
 
-export const metricJoint = (m: MetricBase) => METRIC_JOINT[m];
+const metricJoint = (m: MetricBase) => METRIC_JOINT[m];
 
 /** Peor estado por articulación y lado (las axiales usan la clave sin lado). */
 export function jointStatuses(evals: readonly Evaluation[]): Map<string, Status> {
@@ -52,6 +52,12 @@ export function jointStatuses(evals: readonly Evaluation[]): Map<string, Status>
     if (!prev || STATUS_RANK[e.status] > STATUS_RANK[prev]) out.set(key, e.status);
   }
   return out;
+}
+
+/** Estado de la articulación que mide un arco de ángulo (sin estado si no se evalúa en esta fase). */
+export function gaugeStatus(statuses: ReadonlyMap<string, Status>, a: { metric: MetricBase; side?: string | undefined }): Status | undefined {
+  const joint = metricJoint(a.metric);
+  return statuses.get(a.side ? `${joint}.${a.side}` : joint) ?? statuses.get(joint);
 }
 
 function Capsule({ a, b, r, color }: { a: Vector3; b: Vector3; r: number; color: string }) {
@@ -222,6 +228,8 @@ export interface AvatarProps {
   showMuscles: boolean;
   /** Fase de pulso para articulaciones en riesgo (driven por el fotograma). */
   pulse: number;
+  /** Aire en los pulmones, 0–1 (por defecto, sin respiración). */
+  breath?: number;
   /** Sombra del modelo anatómico (por defecto, sí). */
   castShadow?: boolean;
   /** Versión ligera del cuerpo (plano del gimnasio). */
@@ -242,6 +250,7 @@ export function Avatar(props: AvatarProps) {
       muscles={props.muscles}
       activation={props.activation}
       showMuscles={props.showMuscles}
+      breath={props.breath}
       castShadow={props.castShadow}
       light={props.light}
       warm={!modelAtMount}

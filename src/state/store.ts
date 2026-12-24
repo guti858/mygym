@@ -41,6 +41,8 @@ export interface AppState {
   showOverlay: boolean;
   /** Reflejo vivo de máquina y avatar en los espejos de la estación (capa opcional). */
   showReflection: boolean;
+  /** Medidor de fotogramas por segundo en la esquina de la escena. */
+  showFps: boolean;
   hubRotation: number;
   /** Plano del gimnasio: inclinación (fuera de la planta), vista en planta, zoom y desplazamiento (m). */
   hubTilt: number;
@@ -86,6 +88,7 @@ export interface AppState {
         | 'showGauges'
         | 'showOverlay'
         | 'showReflection'
+        | 'showFps'
         | 'hubRotation'
         | 'hubTilt'
         | 'hubPlan'
@@ -147,6 +150,7 @@ interface Persisted {
   angleLayer?: boolean;
   showOverlay?: boolean;
   showReflection?: boolean;
+  showFps?: boolean;
   ambient?: Ambient;
   settings?: Record<string, StationSettings>;
 }
@@ -185,6 +189,7 @@ export const useApp = create<AppState>((set, get) => ({
   showGauges: persisted.angleLayer ?? false,
   showOverlay: persisted.showOverlay ?? true,
   showReflection: persisted.showReflection ?? false,
+  showFps: persisted.showFps ?? false,
   hubRotation: 0,
   hubTilt: HUB_ISO_ELEVATION,
   hubPlan: false,
@@ -263,6 +268,7 @@ if (typeof window !== 'undefined') {
         angleLayer: s.showGauges,
         showOverlay: s.showOverlay,
         showReflection: s.showReflection,
+        showFps: s.showFps,
         ambient: s.ambient,
         settings: s.settings,
       };
@@ -274,9 +280,20 @@ if (typeof window !== 'undefined') {
 }
 
 /** Fotograma actual del reproductor (separado para no re-renderizar toda la app). */
-export const useFrame = create<{ frame: number; playing: boolean; rate: number; setFrame(f: number): void }>((set) => ({
+export const useFrame = create<{
+  frame: number;
+  playing: boolean;
+  rate: number;
+  /** 2 si el dispositivo no llega a 60 fps (se pinta uno de cada dos). */
+  frameStep: number;
+  /** Fotogramas pintados por segundo y el peor intervalo (ms) del último tramo medido. */
+  fps: { mean: number; worst: number } | null;
+  setFrame(f: number): void;
+}>((set) => ({
   frame: 0,
   playing: true,
   rate: 1,
+  frameStep: 1,
+  fps: null,
   setFrame: (frame) => set({ frame }),
 }));

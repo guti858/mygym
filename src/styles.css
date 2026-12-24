@@ -1220,6 +1220,14 @@ input[type='range'] {
   position: relative;
   aspect-ratio: 4 / 3;
 }
+.fps-meter {
+  position: absolute;
+  left: 10px;
+  top: 58px;
+  padding: 4px 8px;
+  font: 12px var(--font-mono);
+  pointer-events: none;
+}
 /* Vista del cuerpo (vestido o músculos), en la esquina de la escena. */
 .bodyswitch {
   position: absolute;

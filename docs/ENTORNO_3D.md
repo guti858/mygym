@@ -161,7 +161,7 @@ dónde se bloquea el hilo principal):
 | Peso de la sala | 2,68 MB con normales y UV que no se usan | `compact_glb.py`: 1,86 MB (−31 %); con la marca, los exteriores y el reflejo de los espejos, 2,13 MB; con el atrezo de cardio, recepción y estiramientos, 2,43 MB (3,24 MB en base64 dentro de la app) |
 | Esfera envolvente del avatar | three.js la calculaba aplicando los huesos a cada vértice la primera vez | Esfera fija |
 | Ratón sobre el gimnasio | Los eventos probaban todas las mallas de máquinas y avatares | Solo una caja invisible por máquina |
-| Gimnasio animado | 12 máquinas con avatar repintadas a 30 fps | Memoizadas y a 15 fps (la mitad de trabajo de React y de GPU) |
+| Gimnasio animado | 12 máquinas con avatar repintadas a 30 fps | En reposo: solo se mueve la máquina señalada o elegida |
 
 Sigue costando, la primera vez que se abre una estación, crear su contexto WebGL y compilar sus
 shaders: lo tapa la transición. Para reducirlo más habría que precrear la vista de estación en

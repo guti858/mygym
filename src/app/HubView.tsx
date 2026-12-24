@@ -553,6 +553,8 @@ export function HubView({ active }: { active: boolean }) {
               loop
               autoPlay={!reduceMotion}
               controls={false}
+              // No hay sonido: sin esto espera al primer toque para arrancar (el navegador bloquea el audio).
+              initiallyMuted
               clickToPlay={false}
               playbackRate={rate}
               acknowledgeRemotionLicense

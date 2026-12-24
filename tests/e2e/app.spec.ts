@@ -368,10 +368,20 @@ test('barra de vista sobre la escena: vistas, capas y giro', async ({ page }) =>
   await page.getByRole('button', { name: 'Girar 30° a la derecha' }).click();
   await expect(page).toHaveURL(/giro=30/);
   if (!(await page.getByRole('checkbox', { name: 'Ángulos' }).isVisible())) await bar.getByRole('button', { name: /^(Capas|Más)/ }).click();
+  // Los ángulos se muestran al pedirlos; con técnica ideal no hay ninguno que avise.
+  await expect(page.locator('.joint__n:not(:empty)')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Ángulos' }).check();
+  await expect(page.locator('.joint__n:not(:empty)').first()).toBeAttached();
   await page.getByRole('checkbox', { name: 'Ángulos' }).uncheck();
   await expect(page.locator('.joint__n:not(:empty)')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('checkbox', { name: 'Ángulos' })).toBeHidden();
+  // Vista del cuerpo: vestido por defecto; la elección se conserva al recargar.
+  const view = page.getByRole('radiogroup', { name: 'Vista del cuerpo' });
+  await expect(view.getByRole('radio', { name: 'Cuerpo' })).toBeChecked();
+  await view.getByRole('radio', { name: 'Músculos' }).click();
+  await page.reload();
+  await expect(view.getByRole('radio', { name: 'Músculos' })).toBeChecked();
   expect(errors).toEqual([]);
 });
 

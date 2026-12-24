@@ -116,6 +116,9 @@ export function ViewBar({ mod, st, size, onFullscreen }: { mod: StationModule; s
           <label title="Máquina y avatar en los espejos: más trabajo para la tarjeta gráfica">
             <input type="checkbox" checked={app.showReflection} onChange={(e) => app.set({ showReflection: e.target.checked })} /> Reflejo en los espejos
           </label>
+          <label>
+            <input type="checkbox" checked={app.showFps} onChange={(e) => app.set({ showFps: e.target.checked })} /> Medidor de fluidez (fps)
+          </label>
           <AmbientField />
         </div>
       )}

@@ -117,6 +117,12 @@ Siguen las reglas anteriores: no se premia el peso, racha semanal, nada útil bl
 | **V3 · Sala y máquinas** | S1–S7: primero **una** máquina y su rincón como muestra; con tu visto bueno, las otras once y la sala | La muestra te convence; se mantienen los límites de dibujo | Muy grande |
 | **V4 · Juego** | Sección 6 | El gimnasio cambia de forma visible tras una sesión; se cumplen las reglas | Medio |
 
+**Estado de V1 (24 de diciembre):**
+
+- Hecho: cuerpo vestido con medidas comprobadas, vistas Cuerpo y Músculos, respiración acompasada con el esfuerzo, ángulos solo al pedirlos o cuando avisan, T1 (60 fps, o 30 estables si el equipo no llega), T2 (sala en reposo) y medidor de fps (*Capas o Más → Medidor de fluidez*).
+- Corregido de paso: al abrir una estación por enlace directo, la animación no arrancaba hasta el primer toque.
+- Pendiente: T4 (llamadas de dibujo de la estación), T5 (bloqueos al cargar), T6 (cambio brusco de sala), colocación inicial animada, aspecto monolito y pulir cara y pelo. T3, según lo que diga el medidor.
+
 **Por qué este orden:** los tirones estropean cualquier mejora visual, y vestir el cuerpo es barato. La interfaz va antes que la sala porque decide el encuadre y el tamaño con que se verá el 3D. El juego va al final porque su recompensa es, justamente, el gimnasio y el personaje ya mejorados.
 
 **Riesgo principal:** V3. Modelar por código tiene un techo, y por eso empieza con una sola máquina. Si no convence, la alternativa es comprar o descargar modelos con licencia compatible y adaptarlos.

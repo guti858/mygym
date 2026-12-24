@@ -5,7 +5,7 @@ import { evaluateFrame, startAtOf } from '../engine/evaluate';
 import { CATALOG } from '../stations/catalog';
 import { getModule } from '../stations/modules';
 import { HUB_LOOP_SEC } from './props';
-import { activationAt, frameState, hubProgress, stationTimeline } from './timing';
+import { activationAt, breathAt, frameState, hubProgress, stationTimeline } from './timing';
 
 const RATE = 120;
 const seg = computeSegments(DEFAULT_ANTHRO);
@@ -64,6 +64,19 @@ describe('continuidad del movimiento', () => {
       seen.add(Math.round(a * 100) / 100);
     }
     for (const level of [0.2, 0.45, 0.75, 0.9, 1]) expect(seen.has(level)).toBe(true);
+  });
+
+  it('la respiración es continua y suelta el aire en el esfuerzo', () => {
+    for (const start of ['contraccion', 'estiramiento'] as const) {
+      const tl = stationTimeline({ excentrica: 2, pausaEstiramiento: 1, concentrica: 1, pausaContraccion: 1 }, 2, start);
+      const air = Array.from({ length: Math.floor(tl.total * 60) }, (_, f) => ({ kind: frameState(f, 60, tl).kind, v: breathAt(frameState(f, 60, tl)) }));
+      air.slice(1).forEach((a, i) => {
+        expect(Math.abs(a.v - air[i]!.v)).toBeLessThan(0.06);
+        if (a.kind === 'concentrica' && air[i]!.kind === a.kind) expect(a.v).toBeLessThanOrEqual(air[i]!.v);
+      });
+      expect(Math.min(...air.map((a) => a.v))).toBeLessThan(0.05);
+      expect(Math.max(...air.map((a) => a.v))).toBeGreaterThan(0.95);
+    }
   });
 
   it('en el plano, los avatares no van a la vez y el bucle cierra sin salto', () => {

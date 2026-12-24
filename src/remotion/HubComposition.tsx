@@ -26,7 +26,7 @@ import { MUSCLES } from '../content/muscles';
 import { CATALOG, ZONE_LABEL, type CatalogEntry, type Zone } from '../stations/catalog';
 import { hubCorners, hubFootprint, hubLabelY, hubPoint } from '../stations/hubPlacement';
 import { getModule } from '../stations/modules';
-import type { HubCompProps } from './props';
+import { HUB_LOOP_SEC, type HubCompProps } from './props';
 import { hubProgress } from './timing';
 import { MONO, SANS } from './StationComposition';
 
@@ -61,10 +61,7 @@ interface ActiveStationProps {
   H: number;
 }
 
-/**
- * Máquina con su avatar en el plano. Memoizada y animada a 15 fps (la mitad que el resto): en los
- * fotogramas intermedios ni React ni la GPU repiten el trabajo de las 12 máquinas.
- */
+/** Máquina con su avatar en el plano. Memoizada: solo trabaja la que cambia de postura. */
 const ActiveStation = memo(function ActiveStation({ entry, body, machine, palette, sex, H }: ActiveStationProps) {
   const mod = getModule(entry.id)!;
   const variant = mod.content.variants[0]!;
@@ -78,34 +75,68 @@ const ActiveStation = memo(function ActiveStation({ entry, body, machine, palett
   );
 });
 
+/** Tiempo (s) de la repetición de cada máquina; las que faltan, en su postura inicial. */
+type Times = Readonly<Record<string, number>>;
+
+/** Última postura calculada de cada máquina: se reutiliza el mismo objeto mientras no se mueva. */
+class PoseCache {
+  private last = new Map<string, { t: number; pose: ReturnType<typeof evaluateFrame> }>();
+  constructor(
+    private anthro: Anthropometry,
+    private seg: ReturnType<typeof computeSegments>,
+  ) {}
+  at(entry: CatalogEntry, index: number, t: number) {
+    const mod = getModule(entry.id);
+    if (!mod) return null;
+    const old = this.last.get(entry.id);
+    if (old?.t === t) return old.pose;
+    const pose = evaluateFrame(mod.logic, mod.content, {
+      anthro: this.anthro,
+      seg: this.seg,
+      variantId: mod.content.variants[0]!.id,
+      errorId: null,
+      loadKg: mod.logic.defaultLoadKg,
+      p: hubProgress(index, t),
+      phase: 'concentrica',
+    });
+    this.last.set(entry.id, { t, pose });
+    return pose;
+  }
+}
+
+/**
+ * Plano del gimnasio. En la app está en reposo y solo se mueve la máquina señalada o elegida (al
+ * dejarla, se queda donde estaba); en el vídeo exportado se mueven todas, a 15 fps.
+ */
 export const HubComposition: React.FC<HubCompProps> = (props) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const now = frame / fps;
+  const moving = props.embedded ? (props.hovered ?? props.selected ?? props.focus ?? null) : null;
+  const [clock, setClock] = useState<{ id: string | null; since: number; held: Times }>({ id: null, since: 0, held: {} });
+  // El reproductor va en bucle: el tiempo transcurrido, también a través del corte.
+  const elapsed = (((now - clock.since) % HUB_LOOP_SEC) + HUB_LOOP_SEC) % HUB_LOOP_SEC;
+  if (moving !== clock.id) {
+    setClock({ id: moving, since: now, held: clock.id ? { ...clock.held, [clock.id]: ((clock.held[clock.id] ?? 0) + elapsed) % HUB_LOOP_SEC } : clock.held });
+  }
+  const all = Math.floor(frame / 2) * 2 / fps;
+  return <HubFrame {...props} held={clock.held} moving={props.embedded ? clock.id : '*'} movingT={props.embedded ? (clock.id ? ((clock.held[clock.id] ?? 0) + elapsed) % HUB_LOOP_SEC : 0) : all} />;
+};
+
+const HubFrame = memo(function HubFrame(props: HubCompProps & { held: Times; moving: string | null; movingT: number }) {
   // Fuera del lienzo 3D: aquí sí llega el contexto de Remotion (espera al modelo al renderizar).
   const anatomy = useAnatomy(props.anthro.sex);
   const env = useEnvironment();
   // Si la sala llega con el plano ya a la vista, se prepara antes de sustituir a la procedural.
   const [envAtMount] = useState(() => env !== null);
-  const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
+  const { width, height } = useVideoConfig();
   const palette = scenePalette(props.theme, props.finishes);
   const seg = useMemo(() => computeSegments(props.anthro), [props.anthro]);
-  // Las máquinas del plano se animan a 15 fps (ver ActiveStation).
-  const tStations = (Math.floor(frame / 2) * 2) / fps;
+  const { held, moving, movingT } = props;
+  const cache = useMemo(() => new PoseCache(props.anthro, seg), [props.anthro, seg]);
   const poses = useMemo(
-    () =>
-      CATALOG.map((entry, i) => {
-        const mod = getModule(entry.id);
-        if (!mod) return null;
-        return evaluateFrame(mod.logic, mod.content, {
-          anthro: props.anthro,
-          seg,
-          variantId: mod.content.variants[0]!.id,
-          errorId: null,
-          loadKg: mod.logic.defaultLoadKg,
-          p: hubProgress(i, tStations),
-          phase: 'concentrica',
-        });
-      }),
-    [props.anthro, seg, tStations],
+    () => CATALOG.map((entry, i) => cache.at(entry, i, moving === '*' || moving === entry.id ? movingT : (held[entry.id] ?? 0))),
+    [cache, held, moving, movingT],
   );
   // Manchas de contacto bajo los avatares (sin 12 sombras completas), en coordenadas de la sala.
   const blobs = useMemo(
@@ -229,7 +260,7 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
           );
         })()}
         <ContactShadows blobs={blobs} opacity={props.theme === 'claro' ? 0.34 : 0.55} />
-        <MachineBatch version={`${tStations}|${props.theme}|${finishesKey(props.finishes)}|${seg.H}|${props.anthro.sex}|${anatomy ? 1 : 0}`}>
+        <MachineBatch version={`${moving}|${movingT}|${props.theme}|${finishesKey(props.finishes)}|${seg.H}|${props.anthro.sex}|${anatomy ? 1 : 0}`}>
         {CATALOG.map((entry, i) => {
           const mod = getModule(entry.id);
           const hl = props.highlight[entry.id];
@@ -365,4 +396,4 @@ export const HubComposition: React.FC<HubCompProps> = (props) => {
       })}
     </AbsoluteFill>
   );
-};
+});
