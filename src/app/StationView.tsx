@@ -2,7 +2,10 @@ import { Player, type PlayerRef } from '@remotion/player';
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { computeSegments } from '../engine/anthropometry';
 import { evaluateFrame, findVariant, startAtOf } from '../engine/evaluate';
-import { COMP_H, COMP_W, FPS, type StationCompProps } from '../remotion/props';
+import { equipped } from '../gym/shop';
+import { useLogbook } from '../logbook/store';
+import { useReview } from '../logbook/useReview';
+import { COMP_H, COMP_W, FPS, canvasDpr, type StationCompProps } from '../remotion/props';
 import { StationComposition, clampElevation } from '../remotion/StationComposition';
 import { durationInFrames, frameState, stationTimeline } from '../remotion/timing';
 import { useStationFrame } from '../remotion/useStation';
@@ -10,6 +13,7 @@ import { gaugeArcs } from '../scene/gauges';
 import { getModule, type StationModule } from '../stations/modules';
 import { bridge } from '../state/bridge';
 import { settingsFor, useApp, useFrame, type StationSettings } from '../state/store';
+import { openLog } from '../ui/LogBar';
 import { MachinePanel } from '../ui/panels/MachinePanel';
 import { MusclesPanel } from '../ui/panels/MusclesPanel';
 import { SettingsPanel } from '../ui/panels/SettingsPanel';
@@ -58,12 +62,15 @@ const Stage = memo(function Stage({
   // Rótulos a escala del tamaño real del reproductor: legibles aunque el vídeo se muestre pequeño.
   const stageRef = useRef<HTMLDivElement>(null);
   const [uiScale, setUiScale] = useState(props.uiScale);
+  const [dpr, setDpr] = useState(1);
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const w = entry?.contentRect.width ?? 0;
-      if (w > 0) setUiScale(Math.round(Math.min(2.2, Math.max(1, 900 / w)) * 20) / 20);
+      if (!w) return;
+      setDpr(canvasDpr(w, COMP_W, window.devicePixelRatio));
+      setUiScale(Math.round(Math.min(2.2, Math.max(1, 900 / w)) * 20) / 20);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -78,7 +85,7 @@ const Stage = memo(function Stage({
     p.addEventListener('fullscreenchange', on);
     return () => p.removeEventListener('fullscreenchange', on);
   }, [playerRef]);
-  const inputProps = useMemo(() => ({ ...props, uiScale: fullscreen ? 1 : uiScale, cam, embedded: !fullscreen }), [props, uiScale, cam, fullscreen]);
+  const inputProps = useMemo(() => ({ ...props, uiScale: fullscreen ? 1 : uiScale, cam, embedded: !fullscreen, dpr: fullscreen ? canvasDpr(Math.min(window.innerWidth, (window.innerHeight * COMP_W) / COMP_H), COMP_W, window.devicePixelRatio) : dpr }), [props, uiScale, cam, fullscreen, dpr]);
   return (
     <div
       ref={stageRef}
@@ -275,6 +282,9 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
   const mod = getModule(id)!;
   const app = useApp();
   const st = settingsFor(app, id);
+  useReview(id, active);
+  const book = useLogbook((s) => s.book);
+  const finishes = useMemo(() => equipped(book), [book]);
   const playerRef = useRef<PlayerRef | null>(null);
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)');
   // Entrada desde el plano del gimnasio: la cámara arranca mirando la máquina desde el mismo lado y,
@@ -309,10 +319,11 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
       mirror: app.showReflection,
       theme: app.theme,
       ambient: app.ambient,
+      finishes,
       uiScale: 1,
       embedded: true,
     }),
-    [id, variant.id, st, app.anthro, app.showMuscles, app.showGauges, app.showOverlay, app.showReflection, app.theme, app.ambient],
+    [id, variant.id, st, app.anthro, app.showMuscles, app.showGauges, app.showOverlay, app.showReflection, app.theme, app.ambient, finishes],
   );
   const startAt = startAtOf(mod.logic, variant.id);
   const duration = useMemo(() => durationInFrames(stationTimeline(st.tempo, st.reps, startAt), FPS), [st.tempo, st.reps, startAt]);
@@ -410,6 +421,9 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
           <p className="station__summary" title={mod.content.summary}>
             {mod.content.summary}
           </p>
+          <button className="log-save log-save--title" onClick={openLog}>
+            Apuntar serie
+          </button>
           <button className="icon-btn info-btn" onClick={() => app.set({ infoOpen: true })} aria-label="Fuentes y avisos" title="Fuentes y avisos">
             ⓘ
           </button>

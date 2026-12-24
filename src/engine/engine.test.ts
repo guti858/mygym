@@ -115,8 +115,18 @@ describe('utilidades', () => {
       { p: 0.5, v: 20 },
       { p: 1, v: 0 },
     ];
-    expect(sampleKeys(keys, 0.25)).toBeCloseTo(15);
-    expect(sampleKeys(keys, 0.75)).toBeCloseTo(10);
+    for (const k of keys) expect(sampleKeys(keys, k.p)).toBeCloseTo(k.v);
+    expect(sampleKeys(keys, -1)).toBe(10);
     expect(sampleKeys(keys, 2)).toBe(0);
+    // Dos claves: una recta.
+    expect(sampleKeys(keys.slice(0, 2), 0.25)).toBeCloseTo(15);
+    // Sube y baja sin sobrepasar las claves, y llega al máximo con velocidad cero (sin quiebro).
+    for (let i = 0; i < 100; i++) {
+      const [a, b] = [sampleKeys(keys, i / 100), sampleKeys(keys, (i + 1) / 100)];
+      if (i < 50) expect(b).toBeGreaterThanOrEqual(a);
+      else expect(b).toBeLessThanOrEqual(a);
+      expect(Math.max(a, b)).toBeLessThanOrEqual(20);
+    }
+    expect(Math.abs(sampleKeys(keys, 0.501) - sampleKeys(keys, 0.499)) / 0.002).toBeLessThan(0.5);
   });
 });

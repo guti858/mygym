@@ -55,7 +55,7 @@ export function JalonMachine3D({ m, palette }: { m: JalonMachine; palette: Scene
   return (
     <group>
       {/* Bastidor */}
-      <FootPlate position={[0, 0, 0.35]} size={[0.9, 1.6]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, 0.35]} size={[0.9, 1.6]} palette={palette} />
       <Beam from={[-0.22, 0, COL_Z]} to={[-0.22, top, COL_Z]} w={0.07} color={f} />
       <Beam from={[0.22, 0, COL_Z]} to={[0.22, top, COL_Z]} w={0.07} color={f} />
       <Beam from={[-0.26, top, COL_Z]} to={[0.26, top, COL_Z]} w={0.07} color={f} />

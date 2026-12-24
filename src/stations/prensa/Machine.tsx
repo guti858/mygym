@@ -24,7 +24,7 @@ export function PrensaMachine3D({ m, palette, H }: { m: PrensaMachine; palette: 
 
   return (
     <group>
-      <FootPlate position={[0, 0, 0.75]} size={[1.1, 2.6]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, 0.75]} size={[1.1, 2.6]} palette={palette} />
       {/* Raíles */}
       {[-0.22, 0.22].map((x) => (
         <Beam key={x} from={r0.clone().add(X.clone().multiplyScalar(x))} to={r1.clone().add(X.clone().multiplyScalar(x))} w={0.07} color={f} />
@@ -57,7 +57,7 @@ export function PrensaMachine3D({ m, palette, H }: { m: PrensaMachine; palette: 
         return (
           <group key={`horn${s}`}>
             <Tube from={origin} to={origin.clone().add(axis.clone().multiplyScalar(0.3))} r={0.025} color={palette.metal} />
-            <PlateLoad origin={origin} axis={axis} plates={m.platesPerSide} />
+            <PlateLoad origin={origin} axis={axis} plates={m.platesPerSide} colors={palette.plates} />
           </group>
         );
       })}

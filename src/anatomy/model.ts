@@ -29,6 +29,25 @@ export interface AnatomyModel {
   body: BufferGeometry;
   /** La piel (translúcida salvo la cabeza: atributo `aux`). */
   skin: BufferGeometry;
+  /** Versión ligera para el plano del gimnasio: menos triángulos sobre los mismos vértices. */
+  lod?: { body: BufferGeometry; skin: BufferGeometry };
+}
+
+export interface LodIndices {
+  body: string;
+  skin: string;
+}
+
+/** Monta la versión ligera: comparte los atributos (y sus búferes de GPU) con la completa. */
+export function buildLod(model: AnatomyModel, lod: LodIndices): { body: BufferGeometry; skin: BufferGeometry } {
+  const light = (full: BufferGeometry, b64: string) => {
+    const bytes = decodeBase64(b64);
+    const geo = new BufferGeometry();
+    for (const [name, attr] of Object.entries(full.attributes)) geo.setAttribute(name, attr);
+    geo.setIndex(new Uint16BufferAttribute(new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2), 1));
+    return geo;
+  };
+  return { body: light(model.body, lod.body), skin: light(model.skin, lod.skin) };
 }
 
 /** Índice del hueso simétrico (.L ↔ .R); los axiales se mantienen. */
@@ -135,11 +154,12 @@ export function buildModel(manifest: AnatomyManifest, binB64: string): AnatomyMo
 interface ModelModule {
   manifest: AnatomyManifest;
   bin: string;
+  lod: LodIndices;
 }
 
 const LOADERS: Record<Sex, () => Promise<ModelModule>> = {
-  M: () => import('./data-m.generated').then((m) => ({ manifest: m.ANATOMY_M_MANIFEST as unknown as AnatomyManifest, bin: m.ANATOMY_M_BIN })),
-  F: () => import('./data-f.generated').then((m) => ({ manifest: m.ANATOMY_F_MANIFEST as unknown as AnatomyManifest, bin: m.ANATOMY_F_BIN })),
+  M: () => Promise.all([import('./data-m.generated'), import('./lod-m.generated')]).then(([m, l]) => ({ manifest: m.ANATOMY_M_MANIFEST as unknown as AnatomyManifest, bin: m.ANATOMY_M_BIN, lod: l.LOD })),
+  F: () => Promise.all([import('./data-f.generated'), import('./lod-f.generated')]).then(([m, l]) => ({ manifest: m.ANATOMY_F_MANIFEST as unknown as AnatomyManifest, bin: m.ANATOMY_F_BIN, lod: l.LOD })),
 };
 
 const cache: Partial<Record<Sex, AnatomyModel>> = {};
@@ -157,8 +177,9 @@ export function loadAnatomy(sex: Sex): Promise<AnatomyModel> {
   // Con el navegador libre: la evaluación y la decodificación no caen encima de los primeros fotogramas.
   const p = (pending[sex] ??= whenIdle()
     .then(LOADERS[sex])
-    .then(({ manifest, bin }) => {
+    .then(({ manifest, bin, lod }) => {
       const model = buildModel(manifest, bin);
+      model.lod = buildLod(model, lod);
       cache[sex] = model;
       for (const l of listeners) l();
       return model;

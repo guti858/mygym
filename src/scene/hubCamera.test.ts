@@ -4,7 +4,7 @@ import { CATALOG } from '../stations/catalog';
 import { hubCorners, hubPoint } from '../stations/hubPlacement';
 import { boxCorners, fitCamera, project } from './camera';
 import { HUB_HOME, HUB_ISO_ELEVATION, HUB_PLAN_ELEVATION, HUB_ZOOM, centerOn, clampPan, focusView, hubCamera, hubMargins, labelLevel, neighbor, panBy, screenToFloor, zoomAt, type HubView } from './hubCamera';
-import { HUB_FLOOR } from './layout';
+import { HUB_FLOOR, HUB_HEIGHT } from './layout';
 
 const SIZE = { width: 1600, height: 900 };
 const near = (a: readonly number[], b: readonly number[], eps = 0.5) => a.every((v, i) => Math.abs(v - b[i]!) < eps);
@@ -15,13 +15,29 @@ describe('cámara del plano del gimnasio', () => {
       const old = fitCamera({
         azimuth,
         elevation: HUB_ISO_ELEVATION,
-        points: boxCorners([-HUB_FLOOR[0] / 2, 0, -HUB_FLOOR[1] / 2], [HUB_FLOOR[0] / 2, 1.2, HUB_FLOOR[1] / 2]),
+        points: boxCorners([-HUB_FLOOR[0] / 2, 0, -HUB_FLOOR[1] / 2], [HUB_FLOOR[0] / 2, HUB_HEIGHT, HUB_FLOOR[1] / 2]),
         ...SIZE,
         margins: hubMargins(),
       });
       const cam = hubCamera({ ...HUB_HOME, azimuth }, SIZE);
       expect(cam.zoom).toBeCloseTo(old.zoom, 6);
       expect(cam.target.distanceTo(old.target)).toBeLessThan(1e-9);
+    }
+  });
+
+  it('la sala entera (suelo y paredes) cabe en los cuatro giros', () => {
+    const corners = boxCorners([-HUB_FLOOR[0] / 2, 0, -HUB_FLOOR[1] / 2], [HUB_FLOOR[0] / 2, HUB_HEIGHT, HUB_FLOOR[1] / 2]);
+    for (const azimuth of [-45, 45, 135, 225]) {
+      for (const size of [SIZE, { width: 1000, height: 1000 }]) {
+        const cam = hubCamera({ ...HUB_HOME, azimuth }, size, hubMargins(true));
+        for (const c of corners) {
+          const [x, y] = project(cam, c);
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(size.width);
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeLessThanOrEqual(size.height);
+        }
+      }
     }
   });
 

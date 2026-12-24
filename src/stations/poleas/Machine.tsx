@@ -17,7 +17,7 @@ export function PoleasMachine3D({ m, palette }: { m: PoleasMachine; palette: Sce
   const handles = m.hands;
   return (
     <group>
-      <FootPlate position={[0, 0, 0]} size={[0.62, 0.5]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, 0]} size={[0.62, 0.5]} palette={palette} />
       {/* Columna: dos postes con la pila entre ellos */}
       {[-1, 1].map((s) => (
         <Beam key={s} from={[s * POST_X, 0, 0]} to={[s * POST_X, TOP, 0]} w={0.07} color={f} />

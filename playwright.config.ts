@@ -14,6 +14,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     launchOptions: { executablePath, args },
     trace: 'retain-on-failure',
+    // Sin copia local (cada test bajaría la app entera otra vez); la prueba sin conexión lo activa.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: 'npm run preview -- --port 4173 --strictPort',

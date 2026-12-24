@@ -97,7 +97,7 @@ function Rack({ palette }: { palette: ScenePalette }) {
 export function MancuernasMachine3D({ m, palette }: { m: MancuernasMachine; palette: ScenePalette }) {
   return (
     <group>
-      <FootPlate position={[0, 0, 0]} size={[1.3, 1.3]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, 0]} size={[1.3, 1.3]} palette={palette} />
       <Rack palette={palette} />
       {m.bench && <Bench b={m.bench} palette={palette} />}
       {m.dumbbells.map((d, i) => (

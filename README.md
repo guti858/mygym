@@ -20,8 +20,13 @@ Gimnasio isométrico en el navegador donde cada máquina es una **estación** co
 | **Modelo anatómico propio** (hombre y mujer): músculos a la vista bajo una piel envolvente, generado por código | ✅ ver [`docs/MODELO_ANATOMICO.md`](docs/MODELO_ANATOMICO.md) |
 | Gimnasio v2: **navegación** (zoom, desplazamiento, planta, inclinación, teclado), **elegir y abrir** una máquina (tarjeta y acercamiento real de la cámara) y **escenario** con la marca en las cuatro paredes y el suelo, ventanales con exterior y estores, y espejos con reflejo horneado | ✅ fases F1–F3 del acta [`docs/CONSEJO_GIMNASIO_3D.md`](docs/CONSEJO_GIMNASIO_3D.md) |
 | Gimnasio v3: **planta** de 17,5 × 12,5 m con pasillos de 1,45 m, cardio, recepción y estiramientos, **recorrido docente** numerado (1 cardio → 6 zona libre) y guiado, **mini-mapa**, **ambiente** día/tarde/noche, sala de estación con el color de su zona y **reflejo vivo** opcional en los espejos | ✅ fases F4–F5 del acta |
+| R1 · Movimiento sin tirones, sala completa en el encuadre y estación nítida | ✅ hoja de ruta actual en [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md) |
+| R2 · **Cuaderno**: apuntar series, última vez, descanso, ejercicios propios, copia de seguridad y uso **sin conexión** | ✅ pendiente de probar en un móvil real |
+| R3 · **Progreso**: series semanales por grupo muscular sobre el mapa corporal, evolución por ejercicio y récords | ✅ |
+| R4 · **Retos**: experiencia, nivel, monedas, racha semanal y retos de la semana y del mes | ✅ |
+| R5 · **Mi gimnasio**: acabados que se compran con monedas, plano 8 veces más ligero, sombras de contacto, contraste y rótulos con guía | ✅ falta medir la fluidez en un móvil real |
 
-Plan completo: [`docs/PLAN.md`](docs/PLAN.md).
+Hoja de ruta: [`docs/AUDITORIA_2026-12.md`](docs/AUDITORIA_2026-12.md). Plan original: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Ver la app sin instalar nada
 
@@ -43,8 +48,23 @@ npm run docs         # regenera docs/stations/<estación>.md y la matriz muscula
 npm run anatomy:build    # regenera los modelos anatómicos (hombre y mujer) desde scripts/anatomy/gen
 npm run anatomy:measure -- M   # perímetros de la piel frente a medias antropométricas
 npm run anatomy:bodymap  # regenera los trazados SVG del mapa muscular desde el modelo anatómico
+npm run anatomy:lod  # avatar ligero del plano (repetir si cambia el modelo anatómico)
 npm run env:layout   # planta del gimnasio para el script de Blender que genera las salas
 ```
+
+### Cuaderno e instalación en el móvil
+
+*Apuntar serie* abre el formulario con la máquina que estás viendo y los valores de la última vez; apuntar inicia el descanso. En la barra el peso incluye la barra; en la prensa y las palancas se apuntan solo los discos; en las mancuernas, el peso de cada una. *Cuaderno* muestra el historial: toca una serie para corregirla o borrarla.
+
+*Progreso* resume cada semana (de lunes a domingo): una serie cuenta en cada grupo muscular cuyo motor principal trabaja, y aparte como apoyo si solo ayuda. Debajo, la mejor serie y las repeticiones de cada sesión del ejercicio elegido. El récord es la serie con más peso y, a igual peso, con más repeticiones.
+
+*Retos* muestra el nivel, las monedas y los retos de la semana y del mes. Se premia entrenar, apuntar y repasar la técnica (20 segundos mirando una máquina), nunca el peso ni las repeticiones. Todo se calcula a partir del cuaderno (`src/logbook/rewards.ts`), así que borrar una serie también puede quitar lo que dio. Se puede ocultar.
+
+*Mi gimnasio* (desde *Retos*) es la tienda de acabados: paredes, suelo, estructura, tapizados y discos. Tocar uno lo muestra puesto antes de comprarlo. Los acabados están en `src/gym/finishes.ts` y solo cambian colores; un test comprueba que los discos se distinguen y que las máquinas destacan en los tres temas. Las compras viajan en la copia de seguridad.
+
+Los datos se guardan solo en el dispositivo (`localStorage`, clave `mygym:cuaderno`). *Exportar* descarga una copia en JSON e *Importar* añade lo que falte sin borrar nada.
+
+Para usarla sin conexión, ábrela una vez con red y elige *Añadir a pantalla de inicio*. En iPhone, instálala **antes** de empezar a apuntar: la app instalada y Safari no comparten datos.
 
 ### Exportar un vídeo de la técnica
 
@@ -77,6 +97,7 @@ src/
                  rayos X de la máquina; env/: salas generadas con Blender (luz horneada)
   remotion/      composiciones (estación y gimnasio): el fotograma determina fase y pose
   app/, ui/      vistas, paneles, consola, mapa muscular SVG (proyección del modelo anatómico)
+  logbook/       cuaderno de series: modelo puro, guardado local y copia de seguridad
   state/         estado global (zustand), URL compartible, comandos
 ```
 

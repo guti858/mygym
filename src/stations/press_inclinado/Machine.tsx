@@ -21,7 +21,7 @@ export function InclinadoMachine3D({ m, palette }: { m: InclinadoMachine; palett
   const tangent = new Vector3(0, Math.sin(60 * DEG), Math.cos(60 * DEG));
   return (
     <group>
-      <FootPlate position={[0, 0, -0.2]} size={[1.1, 1.8]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, -0.2]} size={[1.1, 1.8]} palette={palette} />
       {/* Torre con el eje alto de las palancas */}
       {[-0.5, 0.5].map((x) => (
         <Beam key={x} from={[x, 0, p.z]} to={[x, p.y + 0.12, p.z]} w={0.07} color={f} />

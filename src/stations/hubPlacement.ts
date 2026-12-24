@@ -43,4 +43,4 @@ export function hubCorners(entry: CatalogEntry): Vector3[] {
 export const hubPoint = (entry: CatalogEntry, y: number) => new Vector3(entry.hub.x, y, entry.hub.z);
 
 /** Altura del rótulo: justo encima de la máquina (a altura fija, el de una baja flotaría sobre la de detrás). */
-export const hubLabelY = (entry: CatalogEntry) => Math.min(2.55, hubFootprint(entry).height + 0.35);
+export const hubLabelY = (entry: CatalogEntry) => Math.min(2.45, hubFootprint(entry).height + 0.2);

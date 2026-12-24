@@ -5,6 +5,8 @@ import { catalogEntry } from '../stations/catalog';
 import { AnthroPanel } from '../ui/AnthroPanel';
 import { Console } from '../ui/Console';
 import { InfoDialog } from '../ui/InfoDialog';
+import { LogBar } from '../ui/LogBar';
+import { LogDialog } from '../ui/LogDialog';
 import { Header } from './Header';
 import { HubView } from './HubView';
 import { StationView } from './StationView';
@@ -37,7 +39,8 @@ export function App() {
       mo.disconnect();
     };
   }, [themeLocked]);
-  useEffect(() => {
+  // Antes del pintado: en cuanto se ve la interfaz, el atajo ya responde.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -69,9 +72,11 @@ export function App() {
         <HubView active={route.name === 'hub'} />
         {stationId && <StationView id={stationId} active={route.name === 'station'} />}
       </main>
+      <LogBar />
       <Console />
       <AnthroPanel />
       <InfoDialog />
+      <LogDialog />
     </div>
   );
 }

@@ -102,17 +102,32 @@ export class Frame {
   }
 }
 
-/** Interpolación lineal por tramos en una lista de claves {p, v} ordenada por p. */
+/**
+ * Interpolación de una lista de claves {p, v} ordenada por p: cúbica monótona (PCHIP, Fritsch-Carlson).
+ * Pasa por todas las claves sin sobrepasarlas (ningún ángulo sale del rango definido) y sin quiebros
+ * de velocidad al cruzarlas. Con dos claves es una recta.
+ */
 export function sampleKeys(keys: ReadonlyArray<{ p: number; v: number }>, p: number): number {
-  if (keys.length === 0) return 0;
-  const first = keys[0]!;
-  if (p <= first.p) return first.v;
-  for (let i = 1; i < keys.length; i++) {
-    const k1 = keys[i]!;
-    if (p <= k1.p) {
-      const k0 = keys[i - 1]!;
-      return lerp(k0.v, k1.v, invLerp(k0.p, k1.p, p));
-    }
-  }
-  return keys[keys.length - 1]!.v;
+  const n = keys.length;
+  if (n === 0) return 0;
+  if (p <= keys[0]!.p) return keys[0]!.v;
+  if (p >= keys[n - 1]!.p) return keys[n - 1]!.v;
+  let i = 0;
+  while (p > keys[i + 1]!.p) i++;
+  const slope = (k: number) => (keys[k + 1]!.v - keys[k]!.v) / (keys[k + 1]!.p - keys[k]!.p);
+  /** Pendiente en la clave k: media armónica de las vecinas; 0 en un máximo o un mínimo. */
+  const tangent = (k: number) => {
+    if (k === 0) return slope(0);
+    if (k === n - 1) return slope(n - 2);
+    const a = slope(k - 1);
+    const b = slope(k);
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  const k0 = keys[i]!;
+  const k1 = keys[i + 1]!;
+  const h = k1.p - k0.p;
+  const t = (p - k0.p) / h;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * k0.v + (t3 - 2 * t2 + t) * h * tangent(i) + (3 * t2 - 2 * t3) * k1.v + (t3 - t2) * h * tangent(i + 1);
 }

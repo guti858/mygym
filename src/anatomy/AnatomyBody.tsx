@@ -38,7 +38,7 @@ interface Instance {
   materials: MeshStandardMaterial[];
 }
 
-function createInstance(model: AnatomyModel): Instance {
+function createInstance(model: AnatomyModel, light: boolean): Instance {
   if (model.regions.length > MAX_REGIONS) throw new Error(`El modelo trae ${model.regions.length} regiones (máximo ${MAX_REGIONS})`);
   const bones = model.manifest.bones.map(() => {
     const b = new Bone();
@@ -64,8 +64,9 @@ function createInstance(model: AnatomyModel): Instance {
     group.add(m);
     return m;
   };
-  const body = mesh(model.body, b.material, 'cuerpo');
-  const skin = mesh(model.skin, s.material, 'piel');
+  const geo = light && model.lod ? model.lod : model;
+  const body = mesh(geo.body, b.material, 'cuerpo');
+  const skin = mesh(geo.skin, s.material, 'piel');
   // La piel no proyecta sombra propia: la del cuerpo ya da la silueta.
   skin.castShadow = false;
   return { group, bones, body, skin, bodyU: b.uniforms, skinU: s.uniforms, materials: [b.material, s.material] };
@@ -82,6 +83,8 @@ export interface AnatomyBodyProps {
   showMuscles: boolean;
   /** Sombra propia (se desactiva en el gimnasio, donde hay varios avatares pequeños). */
   castShadow?: boolean;
+  /** Versión ligera (plano del gimnasio). */
+  light?: boolean;
   /** Preparar texturas y shaders antes de mostrarlo (llega con la escena ya a la vista). */
   warm?: boolean;
   /** Lo que se ve mientras se prepara (el maniquí). */
@@ -94,8 +97,8 @@ export interface AnatomyBodyProps {
  * Cuerpo anatómico (músculos, capa profunda, piel envolvente, guantes, calzado y pelo) deformado
  * por el rig. Dos llamadas de dibujo por avatar: todo lo opaco en una malla y la piel en otra.
  */
-export function AnatomyBody({ model, body, palette, muscles, activation, showMuscles, castShadow = true, warm = false, fallback, overlay }: AnatomyBodyProps) {
-  const inst = useMemo(() => createInstance(model), [model]);
+export function AnatomyBody({ model, body, palette, muscles, activation, showMuscles, castShadow = true, light = false, warm = false, fallback, overlay }: AnatomyBodyProps) {
+  const inst = useMemo(() => createInstance(model, light), [model, light]);
   const invalidate = useThree((s) => s.invalidate);
   const ready = useWarmReveal(inst.group, warm);
 

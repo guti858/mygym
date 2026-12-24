@@ -153,6 +153,7 @@ test('mancuernas: ejercicio, carga por mancuerna y error', async ({ page, isMobi
 test('la consola ejecuta comandos', async ({ page, isMobile }) => {
   test.skip(isMobile, 'La consola se prueba con teclado físico en escritorio');
   await open(page, '#/');
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await expect(input).toBeFocused();
@@ -207,6 +208,7 @@ test('cámara: giro, inclinación y ajuste a la vista se guardan en el enlace', 
   await page.keyboard.press('Home');
   await expect(page).not.toHaveURL(/giro=|incl=/);
   // Consola: la elevación no pasa de 89° (vista cenital).
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await input.fill('inclinar 90');
@@ -292,6 +294,7 @@ test('plano del gimnasio: barra de vista (zoom, planta, vista de arranque), tecl
   // Consola en el gimnasio: vistas del plano y zoom.
   await page.goto('/#/');
   await expect(plan.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await input.fill('vista iso3');
@@ -327,6 +330,7 @@ test('gimnasio: recorrido guiado, mini-mapa con zoom, ambiente y reflejo vivo en
   await bar.getByRole('button', { name: 'Vista de arranque' }).click();
   await expect(page.getByRole('img', { name: /Mini-mapa del gimnasio/ })).toHaveCount(0);
   // Ambiente desde la consola (se guarda como preferencia).
+  await expect(page.getByRole('button', { name: /Consola/ })).toBeVisible();
   await page.keyboard.press(':');
   const input = page.locator('#console-input');
   await input.fill('ambiente noche');
@@ -443,4 +447,34 @@ test('móvil: la página no se desplaza (solo el panel de pestañas)', async ({ 
   await open(page, '#/');
   await expect(page.locator('.hub__player canvas')).toBeVisible();
   expect(await overflowing(page)).not.toContainEqual(expect.stringMatching(/^página/));
+});
+
+test('el plano del gimnasio se pinta dentro del presupuesto (250 llamadas y 250.000 triángulos)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'la escena es la misma en móvil');
+  await page.addInitScript(`(() => {
+    let now = { calls: 0, tris: 0 };
+    window.__frames = [];
+    const P = WebGL2RenderingContext.prototype;
+    for (const [name, count, inst] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) {
+      const draw = P[name];
+      P[name] = function (...a) {
+        now.calls += 1;
+        if (a[0] === 4) now.tris += (a[count] / 3) * (inst ? a[inst] : 1);
+        return draw.apply(this, a);
+      };
+    }
+    const tick = () => {
+      if (now.calls) window.__frames.push(now);
+      now = { calls: 0, tris: 0 };
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })()`);
+  await page.goto('/');
+  // Con la sala y los avatares definitivos: más de 100.000 triángulos.
+  await expect.poll(() => page.evaluate('window.__frames.at(-1)?.tris ?? 0'), { timeout: 45_000 }).toBeGreaterThan(100_000);
+  await page.waitForTimeout(1500);
+  const last = (await page.evaluate('window.__frames.at(-1)')) as { calls: number; tris: number };
+  expect(last.calls).toBeLessThan(250);
+  expect(last.tris).toBeLessThan(250_000);
 });

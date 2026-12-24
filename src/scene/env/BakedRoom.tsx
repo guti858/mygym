@@ -1,11 +1,12 @@
 import { useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useWarmReveal } from '../warm';
-import { BufferAttribute, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Vector3, type Material, type Object3D } from 'three';
+import { BufferAttribute, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, RepeatWrapping, SRGBColorSpace, Vector3, type Material, type Object3D } from 'three';
 import { mirrorTexture } from '../GymRoom';
 import type { ScenePalette } from '../palette';
 import type { BakedRoomAsset } from './environment';
 import { mirrorOverlayMaterial, type MirrorLink } from './LiveMirror';
+import { exteriorPixels } from './exterior';
 import { isWallKey, parseMaterialName, slotColor, wallOpacity, type WallKey } from './roomMaterials';
 
 /**
@@ -25,6 +26,20 @@ interface FadeGroup {
 const MIRROR_RANGE = 2;
 /** Opacidad del vidrio de ventanas y puertas: deja ver el exterior que hay detrás. */
 const GLASS_OPACITY = 0.3;
+
+let exterior: DataTexture | null = null;
+function exteriorTexture(): DataTexture {
+  if (exterior) return exterior;
+  const n = 256;
+  exterior = new DataTexture(exteriorPixels(n), n, n);
+  exterior.colorSpace = SRGBColorSpace;
+  exterior.wrapS = RepeatWrapping;
+  exterior.magFilter = LinearFilter;
+  exterior.minFilter = LinearMipmapLinearFilter;
+  exterior.generateMipmaps = true;
+  exterior.needsUpdate = true;
+  return exterior;
+}
 
 function roomMaterial(src: MeshStandardMaterial, palette: ScenePalette, range: number, vertexLit: boolean, light: number): Material {
   const { slot, mode } = parseMaterialName(src.name);
@@ -47,7 +62,7 @@ function roomMaterial(src: MeshStandardMaterial, palette: ScenePalette, range: n
   }
   // Vidrio macizo (atrezo) y tiras LED: luz propia, sin tono de cámara en el LED para que brille.
   if (slot === 'window' || slot === 'led') return new MeshBasicMaterial({ color, toneMapped: slot !== 'led' });
-  const m = new MeshBasicMaterial({ color, map: src.map, side: src.side });
+  const m = new MeshBasicMaterial({ color, map: slot === 'exterior' ? exteriorTexture() : src.map, side: src.side });
   if (m.map) m.map.anisotropy = 8;
   if (mode === 'atlas' && src.emissiveMap) {
     // MeshBasicMaterial divide el atlas entre π: se compensa y se deshace la normalización.
@@ -129,7 +144,11 @@ export interface BakedRoomProps {
 export function BakedRoom({ asset, palette, azimuth, position = [0, 0, 0], floorSize, shadowOpacity = 0.32, warm = false, fallback, light = 1, mirrorLink }: BakedRoomProps) {
   const invalidate = useThree((s) => s.invalidate);
   const room = useMemo(() => instantiate(asset, palette, light), [asset, palette, light]);
-  const ready = useWarmReveal(room.root, warm);
+  // Solo se prepara la primera vez: al cambiar de tema o de acabado, las texturas ya están en la GPU
+  // y la sala se repinta en el acto (sin volver un momento a la procedural).
+  const [revealed, setRevealed] = useState(false);
+  const ready = useWarmReveal(room.root, warm && !revealed);
+  if (ready && !revealed) setRevealed(true);
   useEffect(() => room.dispose, [room]);
   useLayoutEffect(() => {
     for (const g of room.groups) {

@@ -1,12 +1,24 @@
 import type { Anthropometry } from '../engine/anthropometry';
 import type { Tempo } from '../engine/timeline';
 import type { HubView } from '../scene/hubCamera';
+import type { Finishes } from '../gym/finishes';
 import type { Ambient, ThemeId } from '../scene/palette';
 
 export const FPS = 30;
 export const SETUP_SEC = 2;
 export const COMP_W = 1200;
 export const COMP_H = 900;
+
+/** Bucle del plano del gimnasio (s): múltiplo de todos los periodos de sus avatares. */
+export const HUB_LOOP_SEC = 24;
+
+/**
+ * Resolución del lienzo para mostrar una composición de `compW` a `shownW` píxeles CSS: nítida en
+ * pantallas de alta densidad sin pintar de más en las normales.
+ */
+export function canvasDpr(shownW: number, compW: number, screenDpr: number): number {
+  return Math.min(2, Math.max(1, Math.round(((shownW * (screenDpr || 1)) / compW) * 4) / 4));
+}
 
 /** Id de la composición de una estación y variante (Remotion solo admite letras, números y guiones). */
 export const compositionId = (station: string, variant: string) => `${station}-${variant}`.replace(/_/g, '-');
@@ -38,6 +50,8 @@ export type StationCompProps = {
   theme: ThemeId;
   /** Ambiente de la sala (por defecto, día). */
   ambient?: Ambient;
+  /** Acabados del gimnasio (por defecto, los de serie). */
+  finishes?: Finishes;
   /** Escala de rótulos (1 con el vídeo a tamaño completo, mayor cuanto más pequeño se muestra). */
   uiScale: number;
   /**
@@ -46,12 +60,16 @@ export type StationCompProps = {
    * deja abajo sitio para la barra de vista. A pantalla completa la app vuelve al aspecto del vídeo.
    */
   embedded?: boolean;
+  /** Resolución del lienzo respecto a la composición (la app la ajusta a la pantalla). */
+  dpr?: number;
 };
 
 export type HubCompProps = {
   theme: ThemeId;
   /** Ambiente de la sala (por defecto, día). */
   ambient?: Ambient;
+  /** Acabados del gimnasio (por defecto, los de serie). */
+  finishes?: Finishes;
   uiScale: number;
   /** Giros de 90° (admite fracciones mientras la sala gira). Azimut = −45° + 90° × rotation. */
   rotation: number;

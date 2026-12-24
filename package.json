@@ -17,12 +17,16 @@
     "render": "remotion render src/remotion/index.ts",
     "docs": "tsx scripts/gen-docs.ts",
     "anatomy:build": "tsx scripts/anatomy/gen/build.ts",
+    "anatomy:lod": "tsx scripts/anatomy/lod.ts",
     "anatomy:measure": "tsx scripts/anatomy/gen/measure.ts",
     "anatomy:bodymap": "tsx scripts/anatomy/bodymap-svg.ts",
     "env:layout": "tsx scripts/environment/layout.ts",
     "build:artifact": "npm run build && node scripts/build-artifact.mjs"
   },
   "dependencies": {
+    "@fontsource/big-shoulders-display": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
     "@react-three/fiber": "9.8.2",
     "@remotion/player": "4.0.536",
     "@remotion/three": "4.0.536",

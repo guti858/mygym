@@ -3,7 +3,7 @@ import { startAtOf } from '../engine/evaluate';
 import { STATION_MODULES } from '../stations/modules';
 import { DEFAULT_HUB_PROPS, defaultStationProps } from './defaults';
 import { HubComposition } from './HubComposition';
-import { COMP_H, COMP_W, compositionId, FPS, type StationCompProps } from './props';
+import { COMP_H, COMP_W, compositionId, FPS, HUB_LOOP_SEC, type StationCompProps } from './props';
 import { StationComposition } from './StationComposition';
 import { durationInFrames, stationTimeline } from './timing';
 
@@ -11,7 +11,7 @@ import { durationInFrames, stationTimeline } from './timing';
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      <Composition id="gimnasio" component={HubComposition} durationInFrames={8 * FPS} fps={FPS} width={1600} height={900} defaultProps={DEFAULT_HUB_PROPS} />
+      <Composition id="gimnasio" component={HubComposition} durationInFrames={HUB_LOOP_SEC * FPS} fps={FPS} width={1600} height={900} defaultProps={DEFAULT_HUB_PROPS} />
       <Folder name="Estaciones">
         {Object.values(STATION_MODULES).flatMap((mod) =>
           mod.content.variants.map((v) => (

@@ -180,26 +180,32 @@ export function WeightStack({
 }
 
 /** Discos olímpicos montados sobre un eje (horn) a partir de `origin` en la dirección `axis`. */
-export function PlateLoad({ origin, axis, plates }: { origin: Vector3; axis: Vector3; plates: readonly number[] }) {
+export function PlateLoad({ origin, axis, plates, colors }: { origin: Vector3; axis: Vector3; plates: readonly number[]; colors: Readonly<Record<number, string>> }) {
   const out = [];
   let offset = 0.01;
   const ax = axis.clone().normalize();
   for (let i = 0; i < plates.length; i++) {
     const spec = PLATES.find((p) => p.kg === plates[i]) ?? PLATES[0]!;
     const center = origin.clone().add(ax.clone().multiplyScalar(offset + spec.thickness / 2));
-    out.push(<Disc key={i} position={center} axis={ax} radius={spec.diameter / 2} thickness={spec.thickness} color={spec.color} />);
+    out.push(<Disc key={i} position={center} axis={ax} radius={spec.diameter / 2} thickness={spec.thickness} color={colors[spec.kg] ?? spec.color} />);
     offset += spec.thickness + 0.003;
   }
   return <group>{out}</group>;
 }
 
-/** Placa base/pie de máquina. */
-export function FootPlate({ position, size, color }: { position: V3; size: readonly [number, number]; color: string }) {
+/** Placa base de la máquina: caucho mate con un filo del color de la zona. */
+export function FootPlate({ position, size, palette }: { position: V3; size: readonly [number, number]; palette: { base: string; trim: string } }) {
   const p = toV(position);
   return (
-    <mesh position={[p.x, 0.01, p.z]} receiveShadow castShadow>
-      <boxGeometry args={[size[0], 0.02, size[1]]} />
-      <Mat color={color} metal={0.1} rough={0.7} />
-    </mesh>
+    <group>
+      <mesh position={[p.x, 0.006, p.z]} receiveShadow>
+        <boxGeometry args={[size[0] + 0.05, 0.012, size[1] + 0.05]} />
+        <Mat color={palette.trim} metal={0.1} rough={0.7} />
+      </mesh>
+      <mesh position={[p.x, 0.01, p.z]} receiveShadow castShadow>
+        <boxGeometry args={[size[0], 0.02, size[1]]} />
+        <Mat color={palette.base} metal={0} rough={0.95} />
+      </mesh>
+    </group>
   );
 }

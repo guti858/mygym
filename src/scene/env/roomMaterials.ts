@@ -1,4 +1,3 @@
-import { PLATES } from '../../engine/load';
 import { DEG } from '../../engine/math';
 import type { ScenePalette } from '../palette';
 
@@ -33,7 +32,7 @@ export function wallOpacity(key: WallKey, azimuthDeg: number): number {
 /** Color del tema para una ranura de material del script de Blender. */
 export function slotColor(p: ScenePalette, slot: string): string {
   if (slot.startsWith('zone_')) return p.zone[slot.slice(5) as keyof ScenePalette['zone']] ?? p.room.floorA;
-  if (slot.startsWith('plate')) return PLATES.find((s) => s.kg === Number(slot.slice(5)))?.color ?? p.metal;
+  if (slot.startsWith('plate')) return p.plates[Number(slot.slice(5))] ?? p.metal;
   const map: Record<string, string> = {
     floor: p.room.floorA,
     wall: p.room.wall,

@@ -14,7 +14,7 @@ export function FondosMachine3D({ m, palette }: { m: FondosMachine; palette: Sce
   const stackTop = STACK.y + 14 * 0.032;
   return (
     <group>
-      <FootPlate position={[0, 0, -0.1]} size={[1.0, 1.4]} color={palette.frameDark} />
+      <FootPlate position={[0, 0, -0.1]} size={[1.0, 1.4]} palette={palette} />
       {/* Torre y paralelas convergentes: anchas junto a la torre, estrechas delante */}
       {[-1, 1].map((s) => {
         const gz = m.grips.R.z;
