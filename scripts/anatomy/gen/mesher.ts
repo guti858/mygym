@@ -175,3 +175,73 @@ export function area(m: Mesh): number {
   }
   return s;
 }
+
+/** Corta la malla por la curva `edge` = 0 (se queda con lo negativo), con vértices nuevos justo en la curva. */
+export function clip(m: Mesh, edge: Field): Mesh {
+  const P = [...m.P];
+  const T: number[] = [];
+  const at = (i: number): V3 => [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!];
+  // Los vértices casi en la curva cuentan como dentro: evita triángulos degenerados.
+  const s = Array.from({ length: m.P.length / 3 }, (_, i) => edge(...at(i)) < 1e-4);
+  const cuts = new Map<string, number>();
+  const cut = (a: number, b: number): number => {
+    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    const known = cuts.get(key);
+    if (known !== undefined) return known;
+    let inside = at(s[a] ? a : b);
+    let outside = at(s[a] ? b : a);
+    for (let k = 0; k < 14; k++) {
+      const mid: V3 = [(inside[0] + outside[0]) / 2, (inside[1] + outside[1]) / 2, (inside[2] + outside[2]) / 2];
+      if (edge(...mid) < 0) inside = mid;
+      else outside = mid;
+    }
+    P.push(...inside);
+    cuts.set(key, P.length / 3 - 1);
+    return P.length / 3 - 1;
+  };
+  for (let t = 0; t < m.T.length; t += 3) {
+    const poly: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      const a = m.T[t + k]!;
+      const b = m.T[t + ((k + 1) % 3)]!;
+      if (s[a]) poly.push(a);
+      if (s[a] !== s[b]) poly.push(cut(a, b));
+    }
+    for (let k = 2; k < poly.length; k++) T.push(poly[0]!, poly[k - 1]!, poly[k]!);
+  }
+  return compact({ P: Float32Array.from(P), T: Uint32Array.from(T) });
+}
+
+/** Canto de tela: dobla hacia dentro (`depth` m, contra la normal) el borde libre de la malla. */
+export function rim(m: Mesh, depth: number): Mesh {
+  const N = new Float32Array(m.P.length);
+  const edges = new Map<string, [number, number]>();
+  for (let t = 0; t < m.T.length; t += 3) {
+    const v = [m.T[t]! * 3, m.T[t + 1]! * 3, m.T[t + 2]! * 3] as const;
+    const e = (i: number, j: number, k: number) => m.P[v[i]! + k]! - m.P[v[j]! + k]!;
+    const n = [e(1, 0, 1) * e(2, 0, 2) - e(1, 0, 2) * e(2, 0, 1), e(1, 0, 2) * e(2, 0, 0) - e(1, 0, 0) * e(2, 0, 2), e(1, 0, 0) * e(2, 0, 1) - e(1, 0, 1) * e(2, 0, 0)];
+    for (const i of v) for (let k = 0; k < 3; k++) N[i + k]! += n[k]!;
+    for (let k = 0; k < 3; k++) {
+      const a = m.T[t + k]!;
+      const b = m.T[t + ((k + 1) % 3)]!;
+      if (!edges.delete(`${b},${a}`)) edges.set(`${a},${b}`, [a, b]);
+    }
+  }
+  const P = [...m.P];
+  const T = [...m.T];
+  const copy = new Map<string, number>();
+  const put = (i: number, inner: boolean) => {
+    const key = `${i},${inner}`;
+    let j = copy.get(key);
+    if (j === undefined) {
+      const l = Math.hypot(N[i * 3]!, N[i * 3 + 1]!, N[i * 3 + 2]!) || 1;
+      j = P.length / 3;
+      for (let k = 0; k < 3; k++) P.push(m.P[i * 3 + k]! - (inner ? (depth * N[i * 3 + k]!) / l : 0));
+      copy.set(key, j);
+    }
+    return j;
+  };
+  // Vértices propios (también los del borde): el canto lleva su normal y la arista queda marcada.
+  for (const [a, b] of edges.values()) T.push(put(b, false), put(a, false), put(a, true), put(b, false), put(a, true), put(b, true));
+  return { P: Float32Array.from(P), T: Uint32Array.from(T) };
+}

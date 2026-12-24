@@ -13,20 +13,19 @@ describe('avatar ligero del plano', () => {
     ['hombre', ANATOMY_M_MANIFEST, ANATOMY_M_BIN, LOD_M],
     ['mujer', ANATOMY_F_MANIFEST, ANATOMY_F_BIN, LOD_F],
   ] as const) {
-    it(`${name}: 12 avatares caben en el presupuesto y conservan silueta y músculos`, () => {
+    it(`${name}: 12 avatares caben en el presupuesto y conservan la silueta y todas las prendas`, () => {
       const model = buildModel(manifest as unknown as AnatomyManifest, bin);
       const light = buildLod(model, lod);
-      expect((12 * (light.body.getIndex()!.count + light.skin.getIndex()!.count)) / 3).toBeLessThan(120_000);
-      for (const part of ['body', 'skin'] as const) {
-        const pos = model[part].getAttribute('position');
-        const region = model[part].getAttribute('region');
+      expect((12 * light.getIndex()!.count) / 3).toBeLessThan(120_000);
+        const pos = model.figure.getAttribute('position');
+        const region = model.figure.getAttribute('region');
         const box = (index: ArrayLike<number>) => {
           const lo = [Infinity, Infinity, Infinity];
           const hi = [-Infinity, -Infinity, -Infinity];
           const regions = new Set<number>();
           for (let i = 0; i < index.length; i++) {
             const v = index[i]!;
-            if (region) regions.add(region.getX(v));
+            regions.add(region.getX(v));
             [pos.getX(v), pos.getY(v), pos.getZ(v)].forEach((c, k) => {
               lo[k] = Math.min(lo[k]!, c);
               hi[k] = Math.max(hi[k]!, c);
@@ -34,12 +33,11 @@ describe('avatar ligero del plano', () => {
           }
           return { size: [...lo, ...hi], regions };
         };
-        const full = box(model[part].getIndex()!.array);
-        const lite = box(light[part].getIndex()!.array);
+        const full = box(model.figure.getIndex()!.array);
+        const lite = box(light.getIndex()!.array);
         // Índices generados para otro modelo caerían fuera (NaN) o cambiarían la silueta.
         lite.size.forEach((c, k) => expect(Math.abs(c - full.size[k]!)).toBeLessThan(0.02));
         expect(lite.regions).toEqual(full.regions);
-      }
     });
   }
 });

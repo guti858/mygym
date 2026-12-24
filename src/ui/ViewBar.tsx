@@ -108,9 +108,6 @@ export function ViewBar({ mod, st, size, onFullscreen }: { mod: StationModule; s
         <div ref={menuRef} id={menuId} className="hud hud__menu" role="group" aria-label={narrow ? 'Cámara y capas' : 'Capas de la escena'}>
           {narrow && orbit}
           <label>
-            <input type="checkbox" checked={app.showMuscles} onChange={(e) => app.set({ showMuscles: e.target.checked })} /> Músculos activos
-          </label>
-          <label>
             <input type="checkbox" checked={app.showGauges} onChange={(e) => app.set({ showGauges: e.target.checked })} /> Ángulos
           </label>
           <label>
@@ -122,6 +119,20 @@ export function ViewBar({ mod, st, size, onFullscreen }: { mod: StationModule; s
           <AmbientField />
         </div>
       )}
+    </div>
+  );
+}
+
+/** Vista del cuerpo: vestido o con los músculos que trabajan. Va en la esquina de la escena. */
+export function BodySwitch() {
+  const muscles = useApp((s) => s.showMuscles);
+  return (
+    <div className="hud bodyswitch" role="radiogroup" aria-label="Vista del cuerpo">
+      {[false, true].map((m) => (
+        <button key={String(m)} role="radio" aria-checked={muscles === m} className={`hud__btn${muscles === m ? ' is-on' : ''}`} onClick={() => useApp.getState().set({ showMuscles: m })}>
+          {m ? 'Músculos' : 'Cuerpo'}
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,11 +1,10 @@
 import type { Skeleton } from './skeleton';
-import { add, capsule, ellipsoid, mirrorX, norm, roundBox, roundCone, scale, smin, sphere, sub, tube, Union, cross, type Field, type Shape, type V3 } from './sdf';
+import { add, capsule, ellipsoid, mirrorX, norm, roundBox, roundCone, scale, sphere, sub, tube, Union, cross, type Field, type Shape, type V3 } from './sdf';
 
 /**
- * Volúmenes del cuerpo que no son músculos superficiales:
+ * Volúmenes que no son músculos superficiales (la forma exterior del cuerpo está en figure.ts):
  *  - núcleo: hueso + musculatura profunda (sobre él se apoyan los músculos y es lo que se ve entre ellos);
- *  - formas solo de piel: cabeza y cara, mamas, grasa por regiones;
- *  - guantes, calzado, pelo y ojos (piezas opacas de acabado).
+ *  - guantes, calzado y huesos a la vista (piezas de acabado).
  * Todo en metros, a partir del esqueleto en reposo (solo hace falta el lado izquierdo: se refleja).
  */
 
@@ -21,17 +20,8 @@ export function group(shapes: readonly Shape[], k: number): Shape {
   return { f: u.f, ...u.bounds };
 }
 
-export interface CoreParts {
-  /** Núcleo profundo completo (ambos lados). */
-  core: Shape[];
-  /** Formas que solo cuentan para la piel (cara, orejas, mamas...). */
-  skinExtras: Shape[];
-  /** Huecos de la piel (cuencas de los ojos). */
-  skinCuts: Shape[];
-  fat: Field;
-}
-
-export function coreParts(sk: Skeleton): CoreParts {
+/** Núcleo profundo completo (ambos lados). */
+export function coreParts(sk: Skeleton): Shape[] {
   const { H, L, p } = sk;
   const F = sk.sex === 'F';
   const c7y = L.c7![1];
@@ -98,50 +88,7 @@ export function coreParts(sk: Skeleton): CoreParts {
     }),
   );
 
-  // --- Solo piel: cara, orejas, cejas, nariz, mamas.
-  const skinExtras: Shape[] = [];
-  skinExtras.push(
-    // Cabeza de maniquí: bóveda, máscara facial, mandíbula y mentón, nariz y orejas (sin rasgos finos).
-    ellipsoid(add(headC, [0, 0.014 * H, -0.006 * H]), [0.042 * H, 0.05 * H, 0.054 * H]),
-    ellipsoid(add(headC, [0, -0.016 * H, 0.018 * H]), [0.036 * H, 0.046 * H, 0.038 * H]),
-    ellipsoid(add(headC, [0, -0.045 * H, 0.022 * H]), [0.031 * H * (F ? 0.9 : 1), 0.022 * H, 0.032 * H]),
-    ellipsoid(add(headC, [0, -0.06 * H, 0.04 * H]), [0.012 * H, 0.01 * H, 0.01 * H]),
-    roundCone(add(headC, [0, 0.006 * H, 0.052 * H]), add(headC, [0, -0.013 * H, 0.059 * H]), 0.0038 * H, 0.0052 * H),
-    ...both((m) => ellipsoid(m(add(headC, [0.042 * H, -0.002 * H, -0.004 * H])), [0.005 * H, 0.016 * H, 0.01 * H], [[1, 0, 0], norm([0, 1, -0.25]), norm([0, 0.25, 1])])),
-  );
-  if (F) {
-    skinExtras.push(
-      ...both((m) => ellipsoid(m([0.046 * H, c7y - 0.128 * H, 0.054 * H]), [0.027 * H, 0.026 * H, 0.021 * H], [norm(m([1, 0, 0.3])), norm([0, 1, 0.12]), norm(m([-0.3, -0.1, 1]))])),
-    );
-  }
-  const skinCuts: Shape[] = [];
-
-  // --- Grasa subcutánea por regiones (gaussianas simétricas).
-  const blobs: Array<[V3, number, number]> = F
-    ? [
-        [[0.09 * H, yHip - 0.02 * H, -0.03 * H], 0.07 * H, 0.02 * H], // caderas y glúteos
-        [[0.07 * H, yHip - 0.08 * H, 0.0], 0.06 * H, 0.012 * H], // muslo superior
-        [[0.05 * H, yHip - 0.02 * H, -0.07 * H], 0.05 * H, 0.012 * H], // glúteo
-        [[0.0, yHip + 0.07 * H, 0.06 * H], 0.05 * H, 0.006 * H], // vientre bajo
-        [[0.12 * H, c7y - 0.13 * H, -0.03 * H], 0.05 * H, 0.004 * H], // brazo posterior
-      ]
-    : [
-        [[0.0, yHip + 0.09 * H, 0.06 * H], 0.06 * H, 0.008 * H], // abdomen
-        [[0.08 * H, yHip + 0.08 * H, -0.02 * H], 0.04 * H, 0.006 * H], // flancos
-      ];
-  const base = F ? 0.0065 : 0.0042;
-  const fat: Field = (x, y, z) => {
-    let f = base;
-    const ax = Math.abs(x);
-    for (const [c, s, a] of blobs) {
-      const d2 = (ax - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2;
-      if (d2 < 9 * s * s) f += a * Math.exp(-d2 / (2 * s * s));
-    }
-    // Menos grasa en la cabeza, manos y pies, y en la cara anterior de la tibia.
-    if (y > c7y + 0.04 * H) f = Math.min(f, 0.003);
-    return f;
-  };
-  return { core: parts, skinExtras, skinCuts, fat };
+  return parts;
 }
 
 /** Distancia del núcleo y de la piel a partir de las piezas (los músculos se añaden aparte). */
@@ -181,8 +128,8 @@ export function handShapes(sk: Skeleton): Shape[] {
 
 /**
  * Zapatilla (lado izquierdo): el pie (cadena de conos redondeados por su línea media, aplanada en
- * altura, más el tobillo) engrosado unos milímetros, unido a una suela plana y cortado a la altura de
- * la caña. Así la horma envuelve el pie sin huecos.
+ * altura, más el tobillo) engrosado unos milímetros, y cortado a la altura de la caña. Así la horma
+ * envuelve el pie sin huecos; la suela se saca de su huella (build.ts).
  */
 export function shoeShapes(sk: Skeleton): { shapes: Shape[]; clip: Field } {
   const { L, H } = sk;
@@ -201,42 +148,10 @@ export function shoeShapes(sk: Skeleton): { shapes: Shape[]; clip: Field } {
     ...tube([at(0.1, 0.034), at(0.42, 0.046), at(0.72, 0.028), at(0.93, 0.022)], [0.036 * k, 0.04 * k, 0.047 * k, 0.032 * k]).map(flat),
     roundCone(add(ankle, [0, -0.02 * k, -0.004 * k]), add(ankle, [0, 0.05 * k, -0.01 * k]), 0.032 * k, 0.03 * k),
   ];
-  const side = norm(cross([0, 1, 0], dir));
-  const sole = roundBox(add(at(0.5, 0), [0, 0.012 * k, 0]), [0.05 * k, 0.012 * k, fl * 0.53], 0.011 * k, [side[0] > 0 ? side : scale(side, -1), [0, 1, 0], dir]);
   const upper = group(foot, 0.03 * k);
-  const shell: Shape = { f: (x, y, z) => upper.f(x, y, z) - 0.007 * k, lo: upper.lo, hi: upper.hi };
+  const shell: Shape = { f: (x, y, z) => upper.f(x, y, z) - 0.007 * k, lo: add(upper.lo, [-0.012, -0.012, -0.012]), hi: add(upper.hi, [0.012, 0.012, 0.012]) };
   const top = ankle[1] + 0.022 * k;
-  return { shapes: [shell, sole], clip: (_x, y) => Math.max(-y - 0.0005, y - top) };
-}
-
-/** Pelo: casquete sobre el cráneo (corto en el hombre, con moño en la mujer). */
-export function hairField(sk: Skeleton, headSkin: Field): Field {
-  const { H, p } = sk;
-  const headC = p.headC!;
-  const F = sk.sex === 'F';
-  const thick = F ? 0.011 : 0.0065;
-  // Línea del pelo: plano inclinado (frente alta, nuca baja) y patillas por encima de las orejas.
-  const n = norm([0, 1, F ? -0.55 : -0.42]);
-  const o = add(headC, [0, F ? -0.004 * H : 0.006 * H, F ? 0.02 * H : 0.014 * H]);
-  const bun = F ? ellipsoid(add(headC, [0, 0.03 * H, -0.062 * H]), [0.026 * H, 0.024 * H, 0.024 * H]) : null;
-  return (x, y, z) => {
-    const s = headSkin(x, y, z);
-    let shell = Math.max(s - thick, -s - 0.001);
-    const plane = -((x - o[0]) * n[0] + (y - o[1]) * n[1] + (z - o[2]) * n[2]);
-    // Sin pelo delante de las orejas por debajo de la sien.
-    const temple = -(y - (headC[1] + 0.012 * H)) + (z - (headC[2] + 0.01 * H)) * 0.6;
-    shell = Math.max(shell, plane);
-    if (Math.abs(x) > 0.03 * H) shell = Math.max(shell, Math.min(temple, 0.02));
-    if (bun) shell = smin(shell, bun.f(x, y, z), 0.01);
-    return shell;
-  };
-}
-
-/** Ojos: esclerótica e iris (lado izquierdo). */
-export function eyeShapes(sk: Skeleton): { sclera: Shape; iris: Shape } {
-  const { H, p } = sk;
-  const c = add(p.headC!, [0.017 * H, 0.004 * H, 0.0495 * H]);
-  return { sclera: ellipsoid(c, [0.0062 * H, 0.0034 * H, 0.003 * H]), iris: sphere(add(c, [0, 0, 0.0012 * H]), 0.0026 * H) };
+  return { shapes: [shell], clip: (_x, y) => Math.max(-y - 0.0005, y - top) };
 }
 
 /** Huesos visibles a través de la piel: clavículas y rótulas (lado izquierdo). */

@@ -73,7 +73,7 @@ const ActiveStation = memo(function ActiveStation({ entry, body, machine, palett
       <group name={MACHINE_GROUP}>
         <mod.Machine m={machine} palette={withZone(palette, entry.zone)} H={H} />
       </group>
-      <Avatar sex={sex} body={body} palette={palette} statuses={jointStatuses([])} muscles={variant.muscles} activation={0.8} showMuscles pulse={0} castShadow={false} light />
+      <Avatar sex={sex} body={body} palette={palette} statuses={jointStatuses([])} muscles={variant.muscles} activation={0.8} showMuscles={false} pulse={0} castShadow={false} light />
     </group>
   );
 });

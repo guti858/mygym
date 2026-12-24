@@ -246,7 +246,7 @@ export function Avatar(props: AvatarProps) {
       light={props.light}
       warm={!modelAtMount}
       fallback={<Mannequin {...props} />}
-      overlay={<JointMarkers body={props.body} palette={props.palette} statuses={props.statuses} pulse={props.pulse} xray />}
+      overlay={<JointMarkers body={props.body} palette={props.palette} statuses={props.statuses} pulse={props.pulse} xray alertsOnly={!props.showMuscles} />}
     />
   );
 }
@@ -278,15 +278,15 @@ function jointList(body: SolvedBody) {
 
 /**
  * Estado por articulación (verde/ámbar/rojo). En modo «rayos X» son puntos pequeños que se ven a
- * través de músculos y huesos; en el maniquí, esferas que envuelven la articulación.
+ * través de músculos y huesos (en el cuerpo vestido, solo los que avisan de algo); en el maniquí, esferas que envuelven la articulación.
  */
-function JointMarkers({ body, palette, statuses, pulse, xray = false }: Pick<AvatarProps, 'body' | 'palette' | 'statuses' | 'pulse'> & { xray?: boolean }) {
+function JointMarkers({ body, palette, statuses, pulse, xray = false, alertsOnly = false }: Pick<AvatarProps, 'body' | 'palette' | 'statuses' | 'pulse'> & { xray?: boolean; alertsOnly?: boolean }) {
   const H = body.seg.H;
   return (
     <>
       {jointList(body).map(({ key, pos, r }) => {
         const status: Status | undefined = statuses.get(key) ?? statuses.get(key.split('.')[0]!);
-        if (!status) return null;
+        if (!status || (alertsOnly && status === 'ok')) return null;
         const color = palette.status[status];
         const s = status === 'riesgo' ? 1 + 0.18 * Math.sin(pulse) : 1;
         const radius = xray ? (status === 'ok' ? 0.0075 : 0.011) * H : r;

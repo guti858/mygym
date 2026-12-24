@@ -1,7 +1,7 @@
 /**
  * Vista previa del modelo anatómico en reposo (herramienta de desarrollo, no entra en la app):
  * cuatro vistas ortográficas (frente, perfil, espalda y tres cuartos) con los materiales reales.
- * Parámetros: ?sex=M|F, ?skin=0|1|solid, ?zoom=torso|legs|head|hand, ?act=<grupo,grupo>.
+ * Parámetros: ?sex=M|F, ?skin=0|1|solid|ropa, ?zoom=torso|legs|head|hand, ?act=<grupo,grupo>.
  */
 import { AmbientLight, Bone, DetachedBindMode, DirectionalLight, Matrix4, Mesh, OrthographicCamera, Scene, Skeleton, SkinnedMesh, Vector3, WebGLRenderer } from 'three';
 import { boneMatrix, solveRig } from '../../../src/anatomy/rig';
@@ -38,6 +38,12 @@ const finish: Record<string, [string, number]> = {
   pelo: [pal.anatomy.hair, 0.9],
   ojo: [pal.anatomy.eye, 0.25],
   iris: [pal.anatomy.iris, 0.3],
+  tez: [pal.anatomy.skin, 0.6],
+  camiseta: [pal.anatomy.shirt, 0.92],
+  pantalon: [pal.anatomy.shorts, 0.9],
+  calcetin: [pal.anatomy.sock, 0.95],
+  labio: [pal.anatomy.lip, 0.5],
+  suela: [pal.anatomy.sole, 0.8],
 };
 model.regions.forEach((g, i) => {
   const f = finish[g];
@@ -49,8 +55,11 @@ model.regions.forEach((g, i) => {
 setLinear(new Vector3(), pal.anatomy.skin);
 skin.material.color.set(pal.anatomy.skin);
 const skinMode = q.get('skin') ?? '1';
-skin.uniforms.solid.value = skinMode === 'solid' ? 1 : 0;
-if (skinMode === 'solid') skin.material.depthWrite = true;
+// Piel opaca: para ver la forma del cuerpo sin ropa.
+if (skinMode === 'solid') {
+  model.skin.getAttribute('aux').array.fill(255);
+  skin.material.depthWrite = true;
+}
 
 const W = 1600;
 const Hpx = 900;
@@ -66,6 +75,8 @@ scene.add(sun);
 const back = new DirectionalLight('#ffffff', 0.8);
 back.position.set(-2, 1.5, -2.5);
 scene.add(back);
+// ?skin=ropa: el cuerpo vestido (por defecto, músculos con la piel translúcida).
+const layers = skinMode === 'ropa' ? ([[model.figure, body.material]] as const) : skinMode === '0' ? ([[model.body, body.material]] as const) : ([[model.body, body.material], [model.skin, skin.material]] as const);
 // ?station=<id>&p=0..1&v=<variante>&err=<error>: el cuerpo posado por el motor y el rig.
 const stationId = q.get('station');
 let center = new Vector3(0, 0, 0);
@@ -83,8 +94,7 @@ if (stationId) {
     return b;
   });
   const skel = new Skeleton(bones, bones.map(() => new Matrix4()));
-  for (const [geo, mat] of [[model.body, body.material], [model.skin, skin.material]] as const) {
-    if (mat === skin.material && skinMode === '0') continue;
+  for (const [geo, mat] of layers) {
     const m = new SkinnedMesh(geo, mat);
     m.bindMode = DetachedBindMode;
     m.bind(skel, new Matrix4());
@@ -97,8 +107,7 @@ if (stationId) {
   center = lo.clone().add(hi).multiplyScalar(0.5);
   span = hi.clone().sub(lo).length() * 0.62 + 0.1;
 } else {
-  scene.add(new Mesh(model.body, body.material));
-  if (skinMode !== '0') scene.add(new Mesh(model.skin, skin.material));
+  for (const [geo, mat] of layers) scene.add(new Mesh(geo, mat));
 }
 
 const zoom = q.get('zoom');

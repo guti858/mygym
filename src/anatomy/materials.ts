@@ -74,31 +74,27 @@ export interface SkinUniforms {
   /** Opacidad de frente y en el contorno (efecto Fresnel). */
   opacity: { value: number };
   rim: { value: number };
-  /** 1 = piel opaca en todo el cuerpo (vista sin músculos). */
-  solid: { value: number };
 }
 
 /**
  * Piel envolvente: translúcida (deja ver los músculos) con el contorno más marcado; la cabeza es
- * opaca (atributo `aux`). Siempre en la cola transparente; para la vista sin músculos basta con
- * `solid` = 1 y escribir profundidad, sin cambiar de programa.
+ * opaca (atributo `aux`). Solo se usa en la vista de músculos: el cuerpo vestido es otra malla.
  */
 export function createSkinMaterial(): { material: MeshStandardMaterial; uniforms: SkinUniforms } {
-  const uniforms: SkinUniforms = { opacity: { value: 0.16 }, rim: { value: 0.62 }, solid: { value: 0 } };
+  const uniforms: SkinUniforms = { opacity: { value: 0.16 }, rim: { value: 0.62 } };
   const material = new MeshStandardMaterial({ metalness: 0, roughness: 0.6, transparent: true, depthWrite: false, side: FrontSide });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSkinOpacity = uniforms.opacity;
     shader.uniforms.uSkinRim = uniforms.rim;
-    shader.uniforms.uSkinSolid = uniforms.solid;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aux;\nvarying float vVeil;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvVeil = aux;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vVeil;\nuniform float uSkinOpacity;\nuniform float uSkinRim;\nuniform float uSkinSolid;')
+      .replace('#include <common>', '#include <common>\nvarying float vVeil;\nuniform float uSkinOpacity;\nuniform float uSkinRim;')
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `float skinFres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
-        diffuseColor.a = mix(mix(uSkinOpacity, uSkinRim, skinFres), 1.0, max(vVeil, uSkinSolid));
+        diffuseColor.a = mix(mix(uSkinOpacity, uSkinRim, skinFres), 1.0, vVeil);
         #include <opaque_fragment>`,
       );
   };

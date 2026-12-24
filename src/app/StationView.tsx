@@ -21,7 +21,7 @@ import { TechniquePanel } from '../ui/panels/TechniquePanel';
 import { Timeline } from '../ui/Timeline';
 import { useMedia } from '../ui/useMedia';
 import { angleDelta, useSmoothCamera, type CameraAngles } from '../ui/useSmoothCamera';
-import { ViewBar, type ViewBarSize } from '../ui/ViewBar';
+import { BodySwitch, ViewBar, type ViewBarSize } from '../ui/ViewBar';
 
 /** Escritorio: ajustes a la izquierda y el resto en pestañas a la derecha. Móvil: todo en pestañas. */
 const WIDE = '(min-width: 1100px)';
@@ -431,6 +431,7 @@ export function StationView({ id, active }: { id: string; active: boolean }) {
         {/* Título, escena 4:3 y línea de tiempo comparten ancho: el que deja el alto disponible. */}
         <div className="scene__frame" ref={frameRef}>
           <Stage props={props} target={target} jumpKey={entering?.key ?? 0} duration={duration} playerRef={playerRef} onOrbit={orbit.onOrbit} onRelease={orbit.onRelease} />
+          <BodySwitch />
           <ViewBar mod={mod} st={st} size={barSize} onFullscreen={() => playerRef.current?.requestFullscreen()} />
         </div>
         <LiveTimeline st={st} startAt={startAt} playerRef={playerRef} />

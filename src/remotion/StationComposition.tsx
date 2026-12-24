@@ -149,11 +149,14 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
   for (const side of ['L', 'R'] as const) xrayPts.push(bd.arms[side].elbow, bd.arms[side].wrist, bd.legs[side].knee, bd.legs[side].ankle);
   const roomSize: [number, number] = [Math.max(5.2, b.max[0] - b.min[0] + 2.8), Math.max(5.2, b.max[2] - b.min[2] + 2.8)];
   const statuses = jointStatuses(result.evaluations);
-  const arcs = props.showGauges ? gaugeArcs(result.body, result.metrics, mod.content.keyMetrics) : [];
   const arcStatus = (a: GaugeArc): Status | undefined => {
     const joint = metricJoint(a.metric);
     return statuses.get(a.side ? `${joint}.${a.side}` : joint) ?? statuses.get(joint);
   };
+  // Sin la capa de ángulos solo se marcan los que avisan de algo (con su número de la tabla).
+  const arcs = gaugeArcs(result.body, result.metrics, mod.content.keyMetrics)
+    .map((a, i) => ({ ...a, n: i + 1 }))
+    .filter((a) => props.showGauges || STATUS_RANK[arcStatus(a) ?? 'ok'] > STATUS_RANK.ok);
   const worst = worstEval(result.evaluations);
   const cues = variant.cues[state.kind] ?? [];
   const segFrames = state.endFrame - state.startFrame;
@@ -175,11 +178,11 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
   const unit = (Math.min(width, height) / 900) * (props.uiScale ?? 1);
   const compact = (props.uiScale ?? 1) > 1.2;
   const badges = spreadBadges(
-    arcs.map((a, i) => {
+    arcs.map((a) => {
       const [ax, ay] = project(cam, a.center);
       const [x, y] = project(cam, a.label);
       // Sin estado si su ventana no se evalúa en esta fase (gris, sin ✔).
-      return { key: `${a.metric}${a.side ?? ''}`, n: i + 1, a, ax, ay, x, y, status: arcStatus(a) };
+      return { key: `${a.metric}${a.side ?? ''}`, n: a.n, a, ax, ay, x, y, status: arcStatus(a) };
     }),
     30 * unit,
   );
@@ -230,12 +233,11 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
           />
         </group>
         {props.mirror && env && <LiveMirror link={mirrorLink} subjects={[machineRef, avatarRef]} />}
-        {props.showGauges && <Gauges arcs={arcs} statusOf={arcStatus} colors={palette.status} neutral={neutral} />}
+        {arcs.length > 0 && <Gauges arcs={arcs} statusOf={arcStatus} colors={palette.status} neutral={neutral} />}
         <Repaint ready={[env, anatomy]} />
       </ThreeCanvas>
 
-      {props.showGauges &&
-        badges.map(({ key, n, x, y, status: st }) => (
+      {badges.map(({ key, n, x, y, status: st }) => (
           <div
             key={key}
             style={{
@@ -258,7 +260,7 @@ export const StationComposition: React.FC<StationCompProps> = (props) => {
           >
             {n}
           </div>
-        ))}
+      ))}
 
       {/* En la app, las filas numeradas del panel Técnica hacen de leyenda. */}
       {props.showGauges && badges.length > 0 && !props.embedded && (

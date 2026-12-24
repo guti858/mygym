@@ -1,3 +1,4 @@
+import type { Mesh } from './mesher';
 import type { Skeleton } from './skeleton';
 import { add, capsule, ellipsoid, roundBox, roundCone, scale, smoothstep, sphere, sub, type Shape, type V3 } from './sdf';
 
@@ -89,6 +90,36 @@ export interface WeightOpts {
   both: boolean;
   /** Todo a un hueso. */
   rigid?: string;
+}
+
+/**
+ * Pesos copiados de otra malla (media de los vértices más cercanos): la ropa y la piel a la vista se
+ * doblan igual que el cuerpo que cubren y una capa no atraviesa a otra.
+ */
+export function transferWeights(from: Mesh, W: Float32Array, P: Float32Array, hipY: number): Float32Array {
+  const B = BONES.length;
+  const n = P.length / 3;
+  const m = from.P.length / 3;
+  const out = new Float32Array(n * B);
+  const K = 6;
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!];
+    const near: Array<[number, number]> = [];
+    for (let j = 0; j < m; j++) {
+      const px = from.P[j * 3]!;
+      // De cadera abajo, cada pierna copia solo de la suya.
+      if (y < hipY && px * x < 0) continue;
+      const d = (px - x) ** 2 + (from.P[j * 3 + 1]! - y) ** 2 + (from.P[j * 3 + 2]! - z) ** 2;
+      if (near.length === K && d >= near[K - 1]![0]) continue;
+      if (near.length === K) near.pop();
+      near.push([d, j]);
+      near.sort((a, b) => a[0] - b[0]);
+    }
+    let sum = 0;
+    for (const [d] of near) sum += 1 / (d + 1e-5);
+    for (const [d, j] of near) for (let b = 0; b < B; b++) out[i * B + b]! += W[j * B + b]! / (d + 1e-5) / sum;
+  }
+  return out;
 }
 
 /** Pesos crudos (n × huesos). */

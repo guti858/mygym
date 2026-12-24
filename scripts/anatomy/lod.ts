@@ -13,7 +13,7 @@ import { ANATOMY_F_BIN, ANATOMY_F_MANIFEST } from '../../src/anatomy/data-f.gene
 import { ANATOMY_M_BIN, ANATOMY_M_MANIFEST } from '../../src/anatomy/data-m.generated';
 import { buildModel, type AnatomyManifest } from '../../src/anatomy/model';
 
-const TRIANGLES = { body: 7000, skin: 2200 };
+const TRIANGLES = 8000;
 
 await MeshoptSimplifier.ready;
 
@@ -35,6 +35,6 @@ for (const [sex, manifest, bin] of [
   const file = `src/anatomy/lod-${sex.toLowerCase()}.generated.ts`;
   writeFileSync(
     file,
-    `// Generado por scripts/anatomy/lod.ts. No editar a mano.\nexport const LOD = {\n  body: '${simplify(model.body, TRIANGLES.body)}',\n  skin: '${simplify(model.skin, TRIANGLES.skin)}',\n};\n`,
+    `// Generado por scripts/anatomy/lod.ts. No editar a mano.\nexport const LOD = '${simplify(model.figure, TRIANGLES)}';\n`,
   );
 }

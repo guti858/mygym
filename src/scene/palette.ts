@@ -62,6 +62,11 @@ export interface ScenePalette {
     hair: string;
     eye: string;
     iris: string;
+    lip: string;
+    shirt: string;
+    shorts: string;
+    sock: string;
+    sole: string;
   };
 }
 
@@ -115,12 +120,17 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
       deep: '#4f3735',
       tendon: '#bfae9d',
       bone: '#e4d9c1',
-      skin: '#c7ad98',
+      skin: '#b48a70',
       glove: '#2b313b',
       shoe: '#20252d',
       hair: '#2a221d',
-      eye: '#efece6',
+      eye: '#cfc9bf',
       iris: '#3a2b22',
+      lip: '#94594c',
+      shirt: '#8e979d',
+      shorts: '#262b31',
+      sock: '#c9c8c2',
+      sole: '#c9c8c2',
     },
   },
   claro: {
@@ -167,12 +177,17 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
       deep: '#7d5a54',
       tendon: '#d6c8b8',
       bone: '#ede3cc',
-      skin: '#d3b7a1',
+      skin: '#b98d70',
       glove: '#363c46',
       shoe: '#2a2f37',
       hair: '#30261f',
-      eye: '#f5f2ec',
+      eye: '#d2ccc1',
       iris: '#3a2b22',
+      lip: '#98594a',
+      shirt: '#44525f',
+      shorts: '#22272d',
+      sock: '#e3e1da',
+      sole: '#e3e1da',
     },
   },
   terminal: {
@@ -225,6 +240,11 @@ export const PALETTES: Record<ThemeId, ScenePalette> = {
       hair: '#0c2416',
       eye: '#c6ffd6',
       iris: '#0a2012',
+      lip: '#3b8757',
+      shirt: '#2f7a4c',
+      shorts: '#123a22',
+      sock: '#8fdca8',
+      sole: '#8fdca8',
     },
   },
 };

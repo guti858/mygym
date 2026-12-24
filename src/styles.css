@@ -1220,6 +1220,15 @@ input[type='range'] {
   position: relative;
   aspect-ratio: 4 / 3;
 }
+/* Vista del cuerpo (vestido o músculos), en la esquina de la escena. */
+.bodyswitch {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+}
 .stage {
   position: absolute;
   inset: 0;

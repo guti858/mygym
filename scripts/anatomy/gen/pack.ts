@@ -7,7 +7,7 @@ import type { V3 } from './sdf';
 export interface Item {
   name: string;
   group: string;
-  kind: 'muscle' | 'tendon' | 'core' | 'skin' | 'bone' | 'detail';
+  kind: 'muscle' | 'tendon' | 'core' | 'skin' | 'bone' | 'outer' | 'detail';
   /** Pieza del lado izquierdo que se refleja en tiempo de ejecución. */
   mirror: boolean;
   P: Float32Array;

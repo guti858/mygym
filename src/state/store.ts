@@ -35,6 +35,7 @@ export interface AppState {
   theme: ThemeId;
   /** true si el usuario eligió tema; si no, se sigue el tema del sistema/visor. */
   themeLocked: boolean;
+  /** Vista del cuerpo: vestido (false) o con los músculos a la vista. */
   showMuscles: boolean;
   showGauges: boolean;
   showOverlay: boolean;
@@ -141,8 +142,9 @@ interface Persisted {
   anthro?: Anthropometry;
   theme?: ThemeId;
   themeLocked?: boolean;
-  showMuscles?: boolean;
-  showGauges?: boolean;
+  /** Nombres nuevos a propósito: antes las dos capas se guardaban encendidas aunque nadie las eligiera. */
+  muscleView?: boolean;
+  angleLayer?: boolean;
   showOverlay?: boolean;
   showReflection?: boolean;
   ambient?: Ambient;
@@ -179,8 +181,8 @@ export const useApp = create<AppState>((set, get) => ({
   anthro: { ...DEFAULT_ANTHRO, ...persisted.anthro },
   theme: persisted.themeLocked && persisted.theme ? persisted.theme : hostTheme(),
   themeLocked: !!persisted.themeLocked,
-  showMuscles: persisted.showMuscles ?? true,
-  showGauges: persisted.showGauges ?? true,
+  showMuscles: persisted.muscleView ?? false,
+  showGauges: persisted.angleLayer ?? false,
   showOverlay: persisted.showOverlay ?? true,
   showReflection: persisted.showReflection ?? false,
   hubRotation: 0,
@@ -257,8 +259,8 @@ if (typeof window !== 'undefined') {
         anthro: s.anthro,
         theme: s.theme,
         themeLocked: s.themeLocked,
-        showMuscles: s.showMuscles,
-        showGauges: s.showGauges,
+        muscleView: s.showMuscles,
+        angleLayer: s.showGauges,
         showOverlay: s.showOverlay,
         showReflection: s.showReflection,
         ambient: s.ambient,

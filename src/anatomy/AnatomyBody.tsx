@@ -6,7 +6,7 @@ import type { SolvedBody } from '../engine/body';
 import type { MuscleActivation } from '../engine/types';
 import type { ScenePalette } from '../scene/palette';
 import { useWarmReveal } from '../scene/warm';
-import { createBodyMaterial, createSkinMaterial, MAX_REGIONS, setLinear, type BodyUniforms, type SkinUniforms } from './materials';
+import { createBodyMaterial, createSkinMaterial, MAX_REGIONS, setLinear, type BodyUniforms } from './materials';
 import type { AnatomyModel } from './model';
 import { boneMatrix, solveRig } from './rig';
 
@@ -23,6 +23,12 @@ const FINISH: Record<string, { key: keyof ScenePalette['anatomy']; rough: number
   pelo: { key: 'hair', rough: 0.9 },
   ojo: { key: 'eye', rough: 0.25 },
   iris: { key: 'iris', rough: 0.3 },
+  labio: { key: 'lip', rough: 0.5 },
+  tez: { key: 'skin', rough: 0.6 },
+  camiseta: { key: 'shirt', rough: 0.92 },
+  pantalon: { key: 'shorts', rough: 0.9 },
+  calcetin: { key: 'sock', rough: 0.95 },
+  suela: { key: 'sole', rough: 0.8 },
 };
 
 /** Abultamiento máximo (m) del vientre de un motor principal en plena contracción. */
@@ -31,10 +37,12 @@ const BULGE = 0.0045;
 interface Instance {
   group: Group;
   bones: Bone[];
-  body: SkinnedMesh;
-  skin: SkinnedMesh;
+  /** Cuerpo vestido. */
+  figure: SkinnedMesh;
+  /** Vista de músculos: lo opaco y la piel translúcida (no están en la versión ligera). */
+  body?: SkinnedMesh;
+  skin?: SkinnedMesh;
   bodyU: BodyUniforms;
-  skinU: SkinUniforms;
   materials: MeshStandardMaterial[];
 }
 
@@ -64,12 +72,12 @@ function createInstance(model: AnatomyModel, light: boolean): Instance {
     group.add(m);
     return m;
   };
-  const geo = light && model.lod ? model.lod : model;
-  const body = mesh(geo.body, b.material, 'cuerpo');
-  const skin = mesh(geo.skin, s.material, 'piel');
+  const figure = mesh((light && model.lod) || model.figure, b.material, 'vestido');
+  if (light) return { group, bones, figure, bodyU: b.uniforms, materials: [b.material, s.material] };
+  const body = mesh(model.body, b.material, 'cuerpo');
   // La piel no proyecta sombra propia: la del cuerpo ya da la silueta.
-  skin.castShadow = false;
-  return { group, bones, body, skin, bodyU: b.uniforms, skinU: s.uniforms, materials: [b.material, s.material] };
+  const skin = mesh(model.skin, s.material, 'piel');
+  return { group, bones, figure, body, skin, bodyU: b.uniforms, materials: [b.material, s.material] };
 }
 
 export interface AnatomyBodyProps {
@@ -79,11 +87,11 @@ export interface AnatomyBodyProps {
   muscles: readonly MuscleActivation[];
   /** 0–1: intensidad de activación según la fase. */
   activation: number;
-  /** Músculos a la vista (piel translúcida) o cuerpo cubierto por la piel. */
+  /** Músculos a la vista (piel translúcida) o cuerpo vestido. */
   showMuscles: boolean;
   /** Sombra propia (se desactiva en el gimnasio, donde hay varios avatares pequeños). */
   castShadow?: boolean;
-  /** Versión ligera (plano del gimnasio). */
+  /** Versión ligera (plano del gimnasio): solo el cuerpo vestido. */
   light?: boolean;
   /** Preparar texturas y shaders antes de mostrarlo (llega con la escena ya a la vista). */
   warm?: boolean;
@@ -94,8 +102,8 @@ export interface AnatomyBodyProps {
 }
 
 /**
- * Cuerpo anatómico (músculos, capa profunda, piel envolvente, guantes, calzado y pelo) deformado
- * por el rig. Dos llamadas de dibujo por avatar: todo lo opaco en una malla y la piel en otra.
+ * Cuerpo deformado por el rig, con dos vistas sobre los mismos huesos: vestido (una malla opaca, una
+ * llamada de dibujo) o con los músculos a la vista (todo lo opaco en una malla y la piel en otra).
  */
 export function AnatomyBody({ model, body, palette, muscles, activation, showMuscles, castShadow = true, light = false, warm = false, fallback, overlay }: AnatomyBodyProps) {
   const inst = useMemo(() => createInstance(model, light), [model, light]);
@@ -103,7 +111,8 @@ export function AnatomyBody({ model, body, palette, muscles, activation, showMus
   const ready = useWarmReveal(inst.group, warm);
 
   useLayoutEffect(() => {
-    inst.body.castShadow = castShadow;
+    inst.figure.castShadow = castShadow;
+    if (inst.body) inst.body.castShadow = castShadow;
     invalidate();
   }, [inst, castShadow, invalidate]);
 
@@ -132,11 +141,12 @@ export function AnatomyBody({ model, body, palette, muscles, activation, showMus
       glow[i]!.set(0, 0, 0);
       fx[i]!.set(0, f?.rough ?? 0.52);
     });
-    const skinMat = inst.materials[1]!;
-    skinMat.color.set(palette.anatomy.skin);
-    inst.skinU.solid.value = showMuscles ? 0 : 1;
-    // Opaca: escribe profundidad (tapa bien lo de detrás aunque se pinte en la cola transparente).
-    skinMat.depthWrite = !showMuscles;
+    inst.materials[1]!.color.set(palette.anatomy.skin);
+    if (inst.body && inst.skin) {
+      inst.figure.visible = !showMuscles;
+      inst.body.visible = showMuscles;
+      inst.skin.visible = showMuscles;
+    }
     invalidate();
   }, [inst, model, palette, muscles, activation, showMuscles, invalidate]);
 

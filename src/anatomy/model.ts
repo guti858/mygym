@@ -25,29 +25,23 @@ export interface AnatomyModel {
   manifest: AnatomyManifest;
   /** Grupo de cada región (índice del atributo `region` del cuerpo). */
   regions: readonly string[];
-  /** Todo lo opaco en una sola geometría con skinning: músculos, tendones, capa profunda, huesos, guantes, calzado, pelo y ojos. */
+  /** Vista de músculos, todo lo opaco en una sola geometría con skinning: músculos, tendones, capa profunda, huesos, guantes, calzado, pelo y ojos. */
   body: BufferGeometry;
   /** La piel (translúcida salvo la cabeza: atributo `aux`). */
   skin: BufferGeometry;
-  /** Versión ligera para el plano del gimnasio: menos triángulos sobre los mismos vértices. */
-  lod?: { body: BufferGeometry; skin: BufferGeometry };
-}
-
-export interface LodIndices {
-  body: string;
-  skin: string;
+  /** El cuerpo vestido: piel a la vista, ropa y acabados. Opaco, una sola geometría (con `region`). */
+  figure: BufferGeometry;
+  /** Versión ligera del cuerpo vestido (plano del gimnasio): menos triángulos sobre los mismos vértices. */
+  lod?: BufferGeometry;
 }
 
 /** Monta la versión ligera: comparte los atributos (y sus búferes de GPU) con la completa. */
-export function buildLod(model: AnatomyModel, lod: LodIndices): { body: BufferGeometry; skin: BufferGeometry } {
-  const light = (full: BufferGeometry, b64: string) => {
-    const bytes = decodeBase64(b64);
-    const geo = new BufferGeometry();
-    for (const [name, attr] of Object.entries(full.attributes)) geo.setAttribute(name, attr);
-    geo.setIndex(new Uint16BufferAttribute(new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2), 1));
-    return geo;
-  };
-  return { body: light(model.body, lod.body), skin: light(model.skin, lod.skin) };
+export function buildLod(model: AnatomyModel, indices: string): BufferGeometry {
+  const bytes = decodeBase64(indices);
+  const geo = new BufferGeometry();
+  for (const [name, attr] of Object.entries(model.figure.attributes)) geo.setAttribute(name, attr);
+  geo.setIndex(new Uint16BufferAttribute(new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2), 1));
+  return geo;
 }
 
 /** Índice del hueso simétrico (.L ↔ .R); los axiales se mantienen. */
@@ -63,7 +57,7 @@ function mirrorMap(bones: readonly string[]): Uint16Array {
 type Obj = AnatomyManifest['objects'][number];
 
 /**
- * Decodifica el binario y monta las dos geometrías. Las piezas reflejadas se duplican con los
+ * Decodifica el binario y monta las tres geometrías. Las piezas reflejadas se duplican con los
  * huesos .L ↔ .R intercambiados y los triángulos invertidos.
  */
 export function buildModel(manifest: AnatomyManifest, binB64: string): AnatomyModel {
@@ -146,15 +140,20 @@ export function buildModel(manifest: AnatomyManifest, binB64: string): AnatomyMo
     return geo;
   };
 
-  const skinObjs = manifest.objects.filter((o) => o.group === 'piel');
-  const bodyObjs = manifest.objects.filter((o) => o.group !== 'piel');
-  return { manifest, regions, body: assemble(bodyObjs, true), skin: assemble(skinObjs, false) };
+  const of = (kinds: readonly string[]) => manifest.objects.filter((o) => kinds.includes(o.kind));
+  return {
+    manifest,
+    regions,
+    body: assemble(of(['muscle', 'tendon', 'core', 'bone', 'detail']), true),
+    skin: assemble(of(['skin']), false),
+    figure: assemble(of(['outer', 'detail']), true),
+  };
 }
 
 interface ModelModule {
   manifest: AnatomyManifest;
   bin: string;
-  lod: LodIndices;
+  lod: string;
 }
 
 const LOADERS: Record<Sex, () => Promise<ModelModule>> = {
